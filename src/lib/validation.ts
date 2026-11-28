@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /** Strip control characters (incl. bidi overrides) and collapse whitespace. */
 export function cleanText(s: string): string {
-  return s.replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, "").replace(/\s+/g, " ").trim();
+  return s.replace(/[\t\n\r\f\v]/g, " ").replace(/[\u0000-\u001F\u007F-\u009F\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, "").replace(/\s+/g, " ").trim();
 }
 
 export const LangSchema = z.enum(["en", "hi", "te"]);
