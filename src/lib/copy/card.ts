@@ -1,0 +1,149 @@
+import { formatRange, formatTime, t, type Lang, type MessageKey } from "@/i18n";
+import type { Decision } from "@/lib/decision/types";
+import { istHHMM } from "@/lib/time";
+import { a, b, escapeHtml, i } from "@/lib/telegram/html";
+
+export type RowKey = "walk" | "windows" | "purifier" | "mask";
+export type Tone = "go" | "care" | "stop" | "neutral";
+export interface CardRow {
+  key: RowKey;
+  label: string;
+  verdict: string;
+  why: string;
+  /** Window line for walk, impact line for the others. */
+  detail?: string;
+  tone: Tone;
+}
+export interface CardCopy {
+  lang: Lang;
+  hello: string;
+  situation: string;
+  common: string | null;
+  rows: CardRow[];
+  myth: { myth: string; fact: string } | null;
+  stale: string | null;
+  disclaimer: string;
+  via: "gemini" | "fallback";
+}
+
+/** Fields the language model may reword. Everything else is fixed template text. */
+export interface Words {
+  situation: string;
+  walkWhy: string;
+  windowsWhy: string;
+  purifierWhy: string;
+  maskWhy: string;
+}
+
+const WALK_TONE: Record<Decision["walk"]["action"], Tone> = { go: "go", short_window: "care", wait: "stop", unknown: "neutral" };
+
+export function buildCard(d: Decision, lang: Lang, opts: { name?: string } = {}): CardCopy {
+  const tt = (k: MessageKey, v?: Record<string, string | number>) => t(lang, k, v);
+  const name = opts.name?.trim();
+  const rows: CardRow[] = [];
+
+  const walkWhyKey: MessageKey = d.walk.action === "wait" && d.walk.reasonCode === "WALK_WAIT_SEVERE" ? "card.walk.why.wait_severe" : (`card.walk.why.${d.walk.action}` as MessageKey);
+  let walkDetail: string | undefined;
+  if (d.walk.windowStartIst && d.walk.windowEndIst && d.walk.cleanerPct !== undefined) {
+    const r = formatRange(lang, d.walk.windowStartIst, d.walk.windowEndIst);
+    walkDetail = tt("card.walk.window", { start: r.start, end: r.end, pct: d.walk.cleanerPct });
+  } else if (d.walk.action === "wait") {
+    walkDetail = tt("card.walk.noWindow");
+  }
+  rows.push({ key: "walk", label: tt("card.lab.walk"), verdict: tt(`card.walk.${d.walk.action}`), why: tt(walkWhyKey), detail: walkDetail, tone: WALK_TONE[d.walk.action] });
+
+  const wAct = d.windows.action;
+  rows.push({
+    key: "windows",
+    label: tt("card.lab.windows"),
+    verdict: tt(`card.windows.${wAct}`),
+    why: tt(wAct === "ok_to_open" ? "card.windows.why.ok_to_open" : "card.windows.why.shut"),
+    detail: wAct === "shut" ? tt("card.windows.impact.shut") : undefined,
+    tone: wAct === "ok_to_open" ? "go" : "stop",
+  });
+
+  const pAct = d.purifier.action;
+  rows.push({
+    key: "purifier",
+    label: tt("card.lab.purifier"),
+    verdict: tt(`card.purifier.${pAct}`),
+    why: tt(`card.purifier.why.${pAct}`),
+    detail: pAct === "optional" ? undefined : tt(`card.purifier.impact.${pAct}`),
+    tone: pAct === "optional" ? "neutral" : "care",
+  });
+
+  const mAct = d.mask.action;
+  rows.push({
+    key: "mask",
+    label: tt("card.lab.mask"),
+    verdict: tt(`card.mask.${mAct}`),
+    why: tt(`card.mask.why.${mAct}`),
+    detail: mAct === "needed" ? tt("card.mask.impact.needed") : undefined,
+    tone: mAct === "needed" ? "care" : "neutral",
+  });
+
+  const mythCode = d.mythCodes[0];
+  const myth = mythCode ? { myth: tt(`card.myth.${mythCode}`), fact: tt(`card.fact.${mythCode}`) } : null;
+  const common =
+    d.pm25Used !== null && d.naqi !== null && d.epaAqi !== null ? tt("card.common", { pm: Math.round(d.pm25Used), naqi: d.naqi, epa: d.epaAqi }) : null;
+  const stale = d.stale && d.observedAt ? tt("card.stale", { time: formatTime(lang, istHHMM(new Date(d.observedAt))) }) : null;
+
+  return {
+    lang,
+    hello: name ? tt("card.hello", { name }) : tt("card.helloNoName"),
+    situation: tt(`card.situation.${d.band}`),
+    common,
+    rows,
+    myth,
+    stale,
+    disclaimer: tt("card.disclaimer"),
+    via: "fallback",
+  };
+}
+
+export function wordsOf(card: CardCopy): Words {
+  const why = (k: RowKey) => card.rows.find((r) => r.key === k)!.why;
+  return { situation: card.situation, walkWhy: why("walk"), windowsWhy: why("windows"), purifierWhy: why("purifier"), maskWhy: why("mask") };
+}
+
+/** Apply validated model wording. Verdicts, numbers and impact lines never change. */
+export function applyWords(card: CardCopy, w: Words): CardCopy {
+  const map: Record<RowKey, string> = { walk: w.walkWhy, windows: w.windowsWhy, purifier: w.purifierWhy, mask: w.maskWhy };
+  return { ...card, situation: w.situation, rows: card.rows.map((r) => ({ ...r, why: map[r.key] })), via: "gemini" };
+}
+
+const ICON: Record<RowKey, string> = { walk: "🚶", windows: "🪟", purifier: "🌀", mask: "😷" };
+
+/** Telegram HTML message. All dynamic text is escaped. */
+export function telegramHtml(card: CardCopy, opts: { city?: string; link?: string } = {}): string {
+  const lines = [b(card.hello) + " 🙏", escapeHtml(card.situation)];
+  if (card.common) lines.push(i(card.common));
+  lines.push("");
+  for (const r of card.rows) lines.push(`${ICON[r.key]} ${b(`${r.label}: ${r.verdict}`)}. ${escapeHtml(r.why)}${r.detail && r.key === "walk" ? ` ${escapeHtml(r.detail)}` : ""}`);
+  if (card.myth) lines.push("", `💡 ${escapeHtml(`${card.myth.myth} ${card.myth.fact}`)}`);
+  if (card.stale) lines.push("", `⚠️ ${escapeHtml(card.stale)}`);
+  lines.push("", i(card.disclaimer));
+  if (opts.link) lines.push(a(opts.link, t(card.lang, "tg.open")));
+  if (opts.city) lines.unshift(i(t(card.lang, "tg.situationPrefix", { city: opts.city })));
+  return lines.join("\n");
+}
+
+/** Plain text for copy/share and the community card. */
+export function plainText(card: CardCopy): string {
+  const lines = [card.hello, card.situation];
+  if (card.common) lines.push(card.common);
+  lines.push("");
+  for (const r of card.rows) lines.push(`${ICON[r.key]} ${r.label}: ${r.verdict}. ${r.why}${r.detail ? ` (${r.detail})` : ""}`);
+  if (card.myth) lines.push("", `${card.myth.myth} ${card.myth.fact}`);
+  if (card.stale) lines.push("", card.stale);
+  lines.push("", card.disclaimer);
+  return lines.join("\n");
+}
+
+/** What the Listen button reads aloud. Short, no symbols. */
+export function voiceScript(card: CardCopy): string {
+  const parts = [card.hello + ".", card.situation];
+  for (const r of card.rows) parts.push(`${r.label}: ${r.verdict}. ${r.why}`);
+  if (card.myth) parts.push(card.myth.fact);
+  return parts.join(" ");
+}
