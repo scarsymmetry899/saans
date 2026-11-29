@@ -1,13 +1,15 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
-import { formatTime, LANG_NAMES } from "@/i18n";
+import { LANG_NAMES } from "@/i18n";
 import type { AgeBand, Condition } from "@/lib/decision/types";
 import { useT } from "@/lib/client/i18n";
 import { useProfile, type Profile } from "@/lib/client/profile";
 import { cleanText } from "@/lib/validation";
+import type { RoutineItem } from "@/lib/decision/activities";
 import { AreaPicker } from "../AreaPicker";
 import { Icon } from "../Icon";
+import { RoutinePicker } from "../RoutinePicker";
 import { Seg } from "../ui";
 
 const AGES: AgeBand[] = ["50-59", "60-69", "70-79", "80+"];
@@ -33,14 +35,13 @@ function DefRow({ label, value, editLabel, children }: { label: string; value: s
 }
 
 export function SetupScreen() {
-  const { lang, tr } = useT();
+  const { tr } = useT();
   const router = useRouter();
   const [p, update] = useProfile();
   const [step, setStep] = useState(1);
   const [nameErr, setNameErr] = useState(false);
   const headRef = useRef<HTMLHeadingElement>(null);
   const nameId = useId();
-  const timeId = useId();
 
   const go = (n: number) => {
     setStep(n);
@@ -64,6 +65,8 @@ export function SetupScreen() {
     const nextC = cur.includes(c) ? cur.filter((x) => x !== c) : [...cur, c];
     update({ conditions: nextC.length ? nextC : ["none"] });
   };
+
+  const setRoutine = (routine: RoutineItem[]) => update({ routine, morningWalk: routine.some((r) => r.id === "walk") ? "yes" : "no" });
 
   const titles = { 1: ["setup.area.title", "setup.area.sub"], 2: ["setup.who.title", "setup.who.sub"], 3: ["setup.day.title", "setup.day.sub"] } as const;
   const [tk, sk] = titles[step as 1 | 2 | 3];
@@ -139,22 +142,7 @@ export function SetupScreen() {
 
         {step === 3 ? (
           <div className="stack" style={{ gap: "var(--s6)" }}>
-            <div className="stack" style={{ gap: "var(--s2)" }}>
-              <div className="q">
-                <span className="l">{tr("setup.day.walk")}</span>
-                <Seg label={tr("setup.day.walk")} value={p.morningWalk} onChange={(v) => update({ morningWalk: v })} options={[{ value: "yes", label: tr("setup.yes") }, { value: "no", label: tr("setup.no") }]} />
-              </div>
-              {p.morningWalk === "yes" ? (
-                <DefRow label={tr("setup.day.walkTime")} value={formatTime(lang, p.usualWalkTime)} editLabel={tr("profile.edit")}>
-                  <div className="input">
-                    <label htmlFor={timeId} className="sr-only">
-                      {tr("setup.day.walkTime")}
-                    </label>
-                    <input id={timeId} type="time" step={900} value={p.usualWalkTime} onChange={(e) => /^\d{2}:\d{2}$/.test(e.target.value) && update({ usualWalkTime: e.target.value })} />
-                  </div>
-                </DefRow>
-              ) : null}
-            </div>
+            <RoutinePicker value={p.routine} onChange={setRoutine} />
             <div className="stack" style={{ gap: "var(--s2)" }}>
               <div className="q">
                 <span className="l">{tr("setup.day.purifier")}</span>
@@ -192,8 +180,13 @@ export function SetupScreen() {
           </div>
         ) : null}
       </main>
-      <div className="bottombar">
-        <button type="button" className="btn primary block xl" onClick={next} disabled={step === 1 && !p.area}>
+      <div className="bottombar" style={{ flexDirection: "column", alignItems: "stretch" }}>
+        {step === 1 && !p.area ? (
+          <p className="help center" id="need-area" style={{ margin: "0 0 var(--s3)" }}>
+            {tr("setup.needArea")}
+          </p>
+        ) : null}
+        <button type="button" className="btn primary block xl" onClick={next} disabled={step === 1 && !p.area} aria-describedby={step === 1 && !p.area ? "need-area" : undefined}>
           {step === 3 ? tr("setup.finish") : tr("setup.next")}
         </button>
       </div>

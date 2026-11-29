@@ -8,6 +8,8 @@ import { assemble } from "@/lib/sources/compare";
 import { DecisionCard, ElderCard, GroupCard, Myth } from "@/components/Card";
 import { HowSheet, SourceChips } from "@/components/How";
 import { SourceList, WhySheet } from "@/components/Sources";
+import { RoutinePicker } from "@/components/RoutinePicker";
+import { YourDay } from "@/components/YourDay";
 import { Seg, Sheet, StateScreen, Switch } from "@/components/ui";
 import { input, NOW, reading, SENSITIVE } from "../helpers";
 
@@ -143,6 +145,36 @@ describe("axe: controls", () => {
   it("StateScreen has no violations", async () => {
     render(<StateScreen icon="warn" tone="err" title="Couldn't load air data" body="Try again in a minute." />);
     expect(await violations()).toEqual([]);
+  });
+});
+
+describe("axe: routine and your day", () => {
+  const day = [
+    { id: "walk", label: "Morning walk", verdict: "Skip today", why: "Skip this outdoor plan today.", action: "skip" as const },
+    { id: "market", label: "Vegetable market", verdict: "Shift to 1:00–3:00 PM", why: "The air is usually cleaner 1:00–3:00 PM.", action: "shift" as const },
+    { id: "cook", label: "Cooking", verdict: "Go", why: "Keep the kitchen closed.", action: "go" as const },
+    { id: "tea", label: "Tea outside", verdict: "Do indoors", why: "Better done indoors today.", action: "indoors" as const },
+  ];
+  it("RoutinePicker has no violations", async () => {
+    render(
+      <main>
+        <RoutinePicker value={[{ id: "walk", time: "morning" }]} onChange={() => {}} />
+      </main>,
+    );
+    expect(await violations()).toEqual([]);
+    expect(screen.getByRole("button", { name: /Morning walk/i }).getAttribute("aria-pressed")).toBe("true");
+  });
+  it("YourDay lists the top activities and can expand", async () => {
+    render(
+      <main>
+        <YourDay day={day} />
+      </main>,
+    );
+    expect(await violations()).toEqual([]);
+    expect(screen.getByRole("button", { name: /Morning walk/i })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Tea outside/i })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Show all/i }));
+    expect(screen.getByRole("button", { name: /Tea outside/i })).toBeTruthy();
   });
 });
 

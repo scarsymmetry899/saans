@@ -14,12 +14,22 @@ export const HHMM = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
 export const CompareQuery = z.object({ lat: LatSchema, lon: LonSchema, city: CitySchema.optional() });
 
+const ActivityIdSchema = z.enum([
+  "walk", "park", "yoga", "worship", "market", "garden",
+  "pickup", "doctor", "transit", "cook", "clean", "incense", "tea", "custom",
+]);
+export const RoutineItemSchema = z.object({
+  id: ActivityIdSchema,
+  label: z.string().max(80).transform(cleanText).pipe(z.string().max(32)).optional(),
+  time: z.enum(["morning", "afternoon", "evening"]).optional(),
+});
 export const ProfileSchema = z.object({
   ageBand: z.enum(["50-59", "60-69", "70-79", "80+"]),
   conditions: z.array(z.enum(["none", "asthma", "copd", "heart", "diabetes", "other-respiratory"])).max(6).default(["none"]),
   morningWalk: z.enum(["yes", "no", "sometimes"]),
   usualWalkTime: HHMM.optional(),
   hasPurifier: z.enum(["yes", "no", "unsure"]),
+  routine: z.array(RoutineItemSchema).max(16).optional(),
 });
 
 export const DecideBody = z.object({ lat: LatSchema, lon: LonSchema, city: CitySchema.optional(), profile: ProfileSchema });

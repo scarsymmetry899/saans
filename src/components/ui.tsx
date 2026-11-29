@@ -188,7 +188,7 @@ export function Footer() {
     <footer className="appfoot">
       <p style={{ margin: 0 }}>{tr("footer.sources")}</p>
       <p style={{ margin: "var(--s2) 0 0" }}>
-        <a href={GITHUB_URL} rel="noopener noreferrer" target="_blank">
+        <a href={GITHUB_URL} rel="noopener noreferrer" target="_blank" className="footlink">
           {tr("footer.github")}
         </a>
       </p>

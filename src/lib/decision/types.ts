@@ -1,4 +1,5 @@
 import type { BandKey } from "@/lib/aqi";
+import type { ActivityDecision, RoutineItem } from "./activities";
 import type { HourPoint } from "@/lib/sources/types";
 
 export type AgeBand = "50-59" | "60-69" | "70-79" | "80+";
@@ -14,6 +15,7 @@ export interface EngineProfile {
   morningWalk: YesNoSometimes;
   usualWalkTime?: string;
   hasPurifier: YesNoUnsure;
+  routine?: RoutineItem[];
 }
 
 export interface DecisionInput {
@@ -53,5 +55,6 @@ export interface Decision {
   mask: { action: "needed" | "optional" | "not_needed"; reasonCode: string };
   mythCodes: MythCode[];
   impactCodes: ImpactCode[];
+  activities: ActivityDecision[];
   sensitive: boolean;
 }

@@ -610,3 +610,38 @@ body.xl .how-from,body.xl .how-disc>summary,body.xl .how-bullets,body.xl .how-fo
   .srcchip,.how-disc>summary::after{transition:none}
   .srcchip:active{transform:none}
 }
+
+.footlink{display:inline-flex;align-items:center;min-height:24px;padding:2px 0}
+.rchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:var(--s3)}
+.rchip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border:0;border-radius:999px;background:var(--sunken);box-shadow:0 0 0 1px rgb(26 23 17/.08);font:600 14px/1.2 var(--f-text);color:var(--ink2);cursor:pointer}
+.rchip.sel{background:var(--paper);color:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}
+.rchip:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.rchip:active{transform:scale(0.97)}
+.rtime{display:flex;flex-direction:column;gap:6px}
+.rtime-l{display:flex;align-items:center;gap:8px;font:700 var(--fs-sm)/1.3 var(--f-text);color:var(--ink2)}
+.daylist{display:flex;flex-direction:column;gap:var(--s3)}
+.day-h{font:700 18px/1.3 var(--f-display);margin:0}
+.day-ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.dayrow{width:100%;display:flex;align-items:center;gap:var(--s3);min-height:52px;padding:8px 10px;border:0;border-radius:var(--r-md);background:var(--sunken);text-align:start;cursor:pointer;color:inherit}
+.dayrow:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.dayrow:active{transform:scale(0.99)}
+.day-ico{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--paper)}
+.day-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.day-name{font:700 var(--fs-sm)/1.3 var(--f-text)}
+.day-verdict{font:600 15px/1.3 var(--f-display);color:var(--ink2)}
+.dayrow.tone-go .day-verdict{color:var(--ink)}
+.daymore{align-self:flex-start;min-height:32px;border:0;background:none;font:700 var(--fs-sm)/1.3 var(--f-text);color:var(--ink2);cursor:pointer;padding:4px 0}
+.daymore:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.day-detail-verdict{font:600 28px/1.2 var(--f-display);margin:0}
+.day-hints{display:flex;flex-wrap:wrap;gap:6px}
+.day-hint{display:inline-flex;align-items:center;min-height:28px;padding:2px 10px;border-radius:999px;background:var(--sunken);font:700 12px/1 var(--f-text);color:var(--ink2)}
+.daylist.elder .day-h{font-size:24px}
+.daylist.elder .dayrow{min-height:64px}
+.daylist.elder .day-name{font-size:18px}
+.daylist.elder .day-verdict{font-size:20px}
+body.xl .rchip{min-height:44px;font-size:16px}
+body.xl .day-h{font-size:22px}
+body.xl .day-name,body.xl .day-verdict,body.xl .daymore{font-size:18px}
+@media (prefers-reduced-motion:reduce){
+  .rchip:active,.dayrow:active{transform:none}
+}

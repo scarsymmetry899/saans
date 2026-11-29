@@ -7,7 +7,7 @@ import { useBundle } from "@/lib/client/api";
 import { useT } from "@/lib/client/i18n";
 import { useProfile } from "@/lib/client/profile";
 import { ageLabel, istHHMM } from "@/lib/time";
-import { HowLink, HowSheet, MainAqi, SourceChips, useHowSheet } from "../How";
+import { HowSheet, MainAqi, SourceChips, useHowSheet } from "../How";
 import { Icon } from "../Icon";
 import { SourceList, WhyLine, WhySheet } from "../Sources";
 import { AppBar, Band, Footer, LangSeg, Loading, StateScreen } from "../ui";
@@ -89,12 +89,10 @@ export function AirScreen() {
               {c.breakdown.naqi ? <Band band={c.breakdown.naqi.category as BandKey} lang={lang} /> : null}
             </MainAqi>
             <SourceChips breakdown={c.breakdown} lang={lang} now={new Date(c.generatedAt)} onOpen={how.openHow} />
-            <HowLink lang={lang} onOpen={how.openHow} />
           </div>
         ) : (
           <>
             <SourceChips breakdown={c.breakdown} lang={lang} now={new Date(c.generatedAt)} onOpen={how.openHow} />
-            <HowLink lang={lang} onOpen={how.openHow} />
           </>
         )}
         <SourceList c={c} lang={lang} />

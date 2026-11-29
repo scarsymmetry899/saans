@@ -24,6 +24,11 @@ describe("validation", () => {
     expect(ProfileSchema.safeParse({ ageBand: "20-29", conditions: [], morningWalk: "yes", hasPurifier: "no" }).success).toBe(false);
     expect(ProfileSchema.safeParse({ ageBand: "70-79", conditions: ["cancer"], morningWalk: "yes", hasPurifier: "no" }).success).toBe(false);
     expect(ProfileSchema.safeParse({ ageBand: "70-79", conditions: [], morningWalk: "yes", usualWalkTime: "25:00", hasPurifier: "no" }).success).toBe(false);
+    const routineOk = ProfileSchema.safeParse({ ageBand: "70-79", conditions: ["none"], morningWalk: "yes", hasPurifier: "yes", routine: [{ id: "custom", label: "  Club meeting  ", time: "evening" }] });
+    expect(routineOk.success).toBe(true);
+    if (routineOk.success) expect(routineOk.data.routine?.[0]).toMatchObject({ id: "custom", label: "Club meeting", time: "evening" });
+    expect(ProfileSchema.safeParse({ ageBand: "70-79", conditions: ["none"], morningWalk: "yes", hasPurifier: "yes", routine: [{ id: "spaceship" }] }).success).toBe(false);
+
   });
   it("copy body needs a supported language", () => {
     const base = { lat: 28.6, lon: 77.2, profile: { ageBand: "60-69", conditions: ["none"], morningWalk: "no", hasPurifier: "no" } };

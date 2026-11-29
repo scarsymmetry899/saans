@@ -10,9 +10,10 @@ import { useProfile } from "@/lib/client/profile";
 import { useSpeech } from "@/lib/client/speech";
 import { istHHMM } from "@/lib/time";
 import { DecisionCard, ElderCard, ROW_ICON } from "../Card";
-import { HowLink, HowSheet, SourceChips, useHowSheet } from "../How";
+import { HowSheet, SourceChips, useHowSheet } from "../How";
 import { Icon } from "../Icon";
 import { ProfileSheet } from "../ProfileSheet";
+import { YourDay } from "../YourDay";
 import { SourceList, WhyLine, WhySheet } from "../Sources";
 import { AppBar, Footer, LangSeg, Loading, Seg, Sheet, SheetRow, Toast } from "../ui";
 import { ErrorState } from "./states";
@@ -96,21 +97,25 @@ export function CardScreen() {
           </div>
           {card.stale ? <p className="banner warn">{card.stale}</p> : null}
           <ElderCard card={card} />
+          <YourDay day={card.day} details={decision.activities} elder />
           <SourceChips breakdown={b.compare.breakdown} lang={uiLang} now={new Date(b.compare.generatedAt)} onOpen={how.openHow} />
-          <HowLink lang={uiLang} onOpen={how.openHow} />
           <p className="help">{card.disclaimer}</p>
         </main>
-        <div className="bottombar" style={{ background: "#fff" }}>
-          <button type="button" className="btn primary block xxl" style={{ flex: 1 }} onClick={() => setToast(t(lang, "tg.thanksNoName"))}>
-            <Icon name="check" /> <span lang={lang}>{t(lang, "elder.ok")}</span>
-          </button>
+        <div className="bottombar" style={{ background: "#fff", flexWrap: "wrap", gap: "var(--s3)" }}>
+          <Link href="/send" className="btn primary block xxl" style={{ flex: 1 }}>
+            <Icon name="send" /> <span lang={lang}>{tr("card.send")}</span>
+          </Link>
           {speech.supported ? (
             <button type="button" className="btn secondary xxl" style={{ width: 88, flex: "none" }} aria-label={speech.speaking ? tr("card.stop") : tr("card.listen")} aria-pressed={speech.speaking} onClick={listen}>
               <Icon name={speech.speaking ? "pause" : "volume"} />
             </button>
           ) : null}
+          <button type="button" className="btn ghost" style={{ flex: "1 1 100%" }} onClick={() => setSheet("profile")}>
+            <Icon name="user" /> {p.name ? tr("card.profile", { name: p.name }) : tr("card.profileNoName")}
+          </button>
         </div>
         <HowSheet compare={b.compare} lang={uiLang} open={how.open} onClose={how.closeHow} />
+        <ProfileSheet open={sheet === "profile"} onClose={() => setSheet(null)} />
         <Toast text={toast} />
       </div>
     );
@@ -137,8 +142,8 @@ export function CardScreen() {
             </div>
           ) : null}
           <DecisionCard card={card} decision={decision} h1 />
+          <YourDay day={card.day} details={decision.activities} />
           <SourceChips breakdown={b.compare.breakdown} lang={uiLang} now={new Date(b.compare.generatedAt)} onOpen={how.openHow} />
-          <HowLink lang={uiLang} onOpen={how.openHow} />
           <div className="stack" style={{ gap: "var(--s3)" }}>
             <Link href="/tips" className="disclose">
               <span style={{ display: "flex", gap: "var(--s3)", alignItems: "center" }}>

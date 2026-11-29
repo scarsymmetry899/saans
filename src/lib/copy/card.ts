@@ -1,4 +1,5 @@
 import { formatRange, formatTime, t, type Lang, type MessageKey } from "@/i18n";
+import type { ActivityAction } from "@/lib/decision/activities";
 import type { Decision } from "@/lib/decision/types";
 import { istHHMM } from "@/lib/time";
 import { a, b, escapeHtml, i } from "@/lib/telegram/html";
@@ -14,12 +15,21 @@ export interface CardRow {
   detail?: string;
   tone: Tone;
 }
+export interface DayLine {
+  id: string;
+  label: string;
+  verdict: string;
+  why: string;
+  detail?: string;
+  action: ActivityAction;
+}
 export interface CardCopy {
   lang: Lang;
   hello: string;
   situation: string;
   common: string | null;
   rows: CardRow[];
+  day: DayLine[];
   myth: { myth: string; fact: string } | null;
   stale: string | null;
   disclaimer: string;
@@ -88,12 +98,35 @@ export function buildCard(d: Decision, lang: Lang, opts: { name?: string } = {})
     d.pm25Used !== null && d.naqi !== null && d.epaAqi !== null ? tt("card.common", { pm: Math.round(d.pm25Used), naqi: d.naqi, epa: d.epaAqi }) : null;
   const stale = d.stale && d.observedAt ? tt("card.stale", { time: formatTime(lang, istHHMM(new Date(d.observedAt))) }) : null;
 
+
+  const day: DayLine[] = (d.activities ?? []).map((a) => {
+    const label = a.id === "custom" && a.label ? a.label : tt(`day.act.${a.id}` as MessageKey);
+    const win = a.windowStartIst && a.windowEndIst ? formatRange(lang, a.windowStartIst, a.windowEndIst) : null;
+    const verdict = a.action === "shift" && win ? tt("day.shiftTo", { start: win.start, end: win.end }) : tt(`day.action.${a.action}` as MessageKey);
+    const whyKey = ({
+      DAY_GO: "day.why.go",
+      DAY_GO_MASK: "day.why.go_mask",
+      DAY_SHIFT: "day.why.shift",
+      DAY_INDOORS: "day.why.indoors",
+      DAY_SKIP: "day.why.skip",
+      DAY_SKIP_SMOKE: "day.why.skip_smoke",
+      DAY_COOK_SEAL: "day.why.cook_seal",
+      DAY_WET_CLEAN: "day.why.wet_clean",
+      DAY_MUST_MASK: "day.why.must_mask",
+      DAY_NO_DATA: "day.why.no_data",
+    } as Record<string, MessageKey>)[a.reasonCode] ?? "day.why.go";
+    const why = win && (a.reasonCode === "DAY_SHIFT") ? tt(whyKey, { start: win.start, end: win.end }) : tt(whyKey);
+    const detail = win && a.action !== "shift" ? tt("day.goWindow", { start: win.start, end: win.end }) : undefined;
+    return { id: a.id === "custom" ? `custom:${a.label ?? ""}` : a.id, label, verdict, why, detail, action: a.action };
+  });
+
   return {
     lang,
     hello: name ? tt("card.hello", { name }) : tt("card.helloNoName"),
     situation: tt(`card.situation.${d.band}`),
     common,
     rows,
+    day,
     myth,
     stale,
     disclaimer: tt("card.disclaimer"),
@@ -120,6 +153,10 @@ export function telegramHtml(card: CardCopy, opts: { city?: string; link?: strin
   if (card.common) lines.push(i(card.common));
   lines.push("");
   for (const r of card.rows) lines.push(`${ICON[r.key]} ${b(`${r.label}: ${r.verdict}`)}. ${escapeHtml(r.why)}${r.detail && r.key === "walk" ? ` ${escapeHtml(r.detail)}` : ""}`);
+  if (card.day.length) {
+    lines.push("", b(t(card.lang, "day.title")));
+    for (const dline of card.day.slice(0, 6)) lines.push(`• ${b(dline.label)}: ${escapeHtml(dline.verdict)}`);
+  }
   if (card.myth) lines.push("", `💡 ${escapeHtml(`${card.myth.myth} ${card.myth.fact}`)}`);
   if (card.stale) lines.push("", `⚠️ ${escapeHtml(card.stale)}`);
   lines.push("", i(card.disclaimer));
@@ -134,6 +171,10 @@ export function plainText(card: CardCopy): string {
   if (card.common) lines.push(card.common);
   lines.push("");
   for (const r of card.rows) lines.push(`${ICON[r.key]} ${r.label}: ${r.verdict}. ${r.why}${r.detail ? ` (${r.detail})` : ""}`);
+  if (card.day.length) {
+    lines.push("", t(card.lang, "day.title"));
+    for (const dline of card.day.slice(0, 6)) lines.push(`• ${dline.label}: ${dline.verdict}`);
+  }
   if (card.myth) lines.push("", `${card.myth.myth} ${card.myth.fact}`);
   if (card.stale) lines.push("", card.stale);
   lines.push("", card.disclaimer);
@@ -144,6 +185,7 @@ export function plainText(card: CardCopy): string {
 export function voiceScript(card: CardCopy): string {
   const parts = [card.hello + ".", card.situation];
   for (const r of card.rows) parts.push(`${r.label}: ${r.verdict}. ${r.why}`);
+  for (const dline of card.day.slice(0, 3)) parts.push(`${dline.label}: ${dline.verdict}. ${dline.why}`);
   if (card.myth) parts.push(card.myth.fact);
   return parts.join(" ");
 }

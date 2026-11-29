@@ -12,21 +12,24 @@ import { DEFAULT_PROFILE, engineProfile, useProfile } from "@/lib/client/profile
 import type { CompareResponse } from "@/lib/sources/compare";
 import { AreaPicker } from "../AreaPicker";
 import { HowSheet, MainAqi, SourceChips, useHowSheet } from "../How";
+import { YourDay } from "../YourDay";
 import { Icon, type IconName } from "../Icon";
 import { Band, BrandBar, Footer } from "../ui";
 
-function Preview({ lat, lon, city, label }: { lat: number; lon: number; city?: string; label: string }) {
+function Preview({ lat, lon, city, label, profile, showDay = false }: { lat: number; lon: number; city?: string; label: string; profile: ReturnType<typeof engineProfile>; showDay?: boolean }) {
   const { lang, tr } = useT();
   const [d, setD] = useState<Decision | null>(null);
   const [air, setAir] = useState<CompareResponse | null>(null);
   const [failed, setFailed] = useState(false);
   const how = useHowSheet();
+  const profileKey = JSON.stringify(profile);
   useEffect(() => {
     let live = true;
     const qs = new URLSearchParams({ lat: String(lat), lon: String(lon), ...(city ? { city } : {}) });
+    const prof = JSON.parse(profileKey) as typeof profile;
     Promise.all([
       fetch(`/api/air?${qs}`).then((r) => (r.ok ? (r.json() as Promise<CompareResponse>) : null)),
-      postJson<{ decision: Decision }>("/api/decide", { lat, lon, city, profile: engineProfile(DEFAULT_PROFILE) }),
+      postJson<{ decision: Decision }>("/api/decide", { lat, lon, city, profile: prof }),
     ]).then(([a, r]) => {
       if (!live) return;
       if (a && a.sources.length) setAir(a);
@@ -38,7 +41,7 @@ function Preview({ lat, lon, city, label }: { lat: number; lon: number; city?: s
     return () => {
       live = false;
     };
-  }, [lat, lon, city]);
+  }, [lat, lon, city, profileKey]);
   if (failed) return null;
   const card = d ? buildCard(d, lang) : null;
   const pm = d?.pm25Used ?? air?.breakdown.chosen.pm25 ?? air?.action.pm25 ?? null;
@@ -83,6 +86,7 @@ function Preview({ lat, lon, city, label }: { lat: number; lon: number; city?: s
           </>
         ) : null}
       </section>
+      {showDay && card && card.day.length ? <YourDay day={card.day} details={d?.activities} /> : null}
       {air ? <HowSheet compare={air} lang={lang} open={how.open} onClose={how.closeHow} /> : null}
     </>
   );
@@ -111,7 +115,7 @@ export function HomeScreen() {
             {tr("home.sub")}
           </p>
         </div>
-        {hydrated ? <Preview lat={area.lat} lon={area.lon} city={area.city} label={area.label} /> : null}
+        {hydrated ? <Preview lat={area.lat} lon={area.lon} city={area.city} label={area.label} profile={engineProfile(p.setupDone ? p : DEFAULT_PROFILE)} showDay={p.setupDone} /> : null}
         <div className="benefits">
           {BENEFITS.map(([ic, k]) => (
             <div key={k}>

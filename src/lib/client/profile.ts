@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useSyncExternalStore } from "react";
+import { DEFAULT_ROUTINE, migrateRoutine, sanitizeRoutine, type RoutineItem } from "@/lib/decision/activities";
 import type { AgeBand, Condition, Lang } from "@/lib/decision/types";
 
 export interface Area {
@@ -27,6 +28,7 @@ export interface Profile {
   hasPurifier: "yes" | "no";
   room: "bedroom" | "living" | "whole-home" | "unsure";
   conditions: Condition[];
+  routine: RoutineItem[];
   /** 0 = A, 1 = A+, 2 = A++ (elder layout). */
   textSize: 0 | 1 | 2;
   setupDone: boolean;
@@ -45,6 +47,7 @@ export const DEFAULT_PROFILE: Profile = {
   hasPurifier: "yes",
   room: "bedroom",
   conditions: ["none"],
+  routine: DEFAULT_ROUTINE.map((x) => ({ ...x })),
   textSize: 0,
   setupDone: false,
   links: {},
@@ -62,7 +65,7 @@ function read(): Profile {
   raw = r;
   try {
     const parsed = r ? (JSON.parse(r) as Partial<Profile>) : {};
-    cache = { ...DEFAULT_PROFILE, ...parsed, links: { ...(parsed.links ?? {}) } };
+    cache = { ...DEFAULT_PROFILE, ...parsed, links: { ...(parsed.links ?? {}) }, routine: migrateRoutine(parsed) };
   } catch {
     cache = DEFAULT_PROFILE;
   }
@@ -104,11 +107,14 @@ export function useProfile(): [Profile, (patch: Partial<Profile>) => void, boole
 
 /** The engine slice sent to the API. Name stays separate and optional. */
 export function engineProfile(p: Profile) {
+  const routine = sanitizeRoutine(p.routine ?? []);
+  const walks = routine.some((r) => r.id === "walk");
   return {
     ageBand: p.ageBand,
     conditions: p.conditions.length ? p.conditions : (["none"] as Condition[]),
-    morningWalk: p.morningWalk,
-    usualWalkTime: p.morningWalk === "yes" ? p.usualWalkTime : undefined,
+    morningWalk: walks ? "yes" : routine.length ? "no" : p.morningWalk,
+    usualWalkTime: walks ? p.usualWalkTime || "07:00" : undefined,
     hasPurifier: p.hasPurifier,
+    routine,
   };
 }
