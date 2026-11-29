@@ -10,6 +10,12 @@ import { Sheet } from "./ui";
 
 const TONE: Record<DayLine["action"], string> = { go: "go", shift: "care", indoors: "care", skip: "stop" };
 
+function iconForDayId(id: string): keyof typeof ACTIVITY_ICON {
+  if (id.startsWith("custom:")) return "custom";
+  const base = id.split(":")[0] ?? "custom";
+  return base in ACTIVITY_ICON ? (base as keyof typeof ACTIVITY_ICON) : "custom";
+}
+
 export function YourDay({ day, details, elder = false }: { day: DayLine[]; details?: ActivityDecision[]; elder?: boolean }) {
   const { tr } = useT();
   const [open, setOpen] = useState(false);
@@ -30,7 +36,7 @@ export function YourDay({ day, details, elder = false }: { day: DayLine[]; detai
       </h2>
       <ul className="day-ul">
         {shown.map((item) => {
-          const iconId = item.id.startsWith("custom:") ? "custom" : item.id;
+          const iconId = iconForDayId(item.id);
           return (
             <li key={item.id}>
               <button
@@ -40,7 +46,7 @@ export function YourDay({ day, details, elder = false }: { day: DayLine[]; detai
                 aria-label={tr("a11y.dayItem", { name: item.label, action: item.verdict })}
               >
                 <span className="day-ico">
-                  <Icon name={ACTIVITY_ICON[iconId as keyof typeof ACTIVITY_ICON] ?? "plus"} size={elder ? 28 : 22} />
+                  <Icon name={ACTIVITY_ICON[iconId]} size={elder ? 28 : 22} />
                 </span>
                 <span className="day-txt">
                   <span className="day-name">{item.label}</span>
