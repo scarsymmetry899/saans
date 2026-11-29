@@ -5,6 +5,7 @@ import type { Lang } from "@/lib/decision/types";
 import { NUDGE_INTERVAL_MS, type Delivery, type Link, type Store } from "@/lib/store";
 import { deepLink, isBlocked, sendHtml, type TelegramApi, type TelegramConfig } from "@/lib/telegram/bot";
 import { escapeHtml } from "@/lib/telegram/html";
+import { checkinCallback, questionsFor, type AdviceSnapshot } from "@/lib/impact/checkin";
 
 export const newCode = () => randomBytes(18).toString("base64url");
 
@@ -50,17 +51,21 @@ export async function createLink(store: Store, cfg: TelegramConfig, input: { des
   return { code, url: deepLink(cfg.username!, code, input.destination), expiresAt: link.expiresAt, destination: link.destination };
 }
 
-export function cardButtons(lang: Lang, deliveryId: string, walk: string) {
+export function cardButtons(lang: Lang, deliveryId: string, walk: string, advice?: AdviceSnapshot | null) {
   const second = walk === "short_window" ? { text: t(lang, "tg.goLater"), callback_data: `later:${deliveryId}` } : { text: t(lang, "tg.willWait"), callback_data: `wait:${deliveryId}` };
-  return [[{ text: t(lang, "tg.gotIt"), callback_data: `gotit:${deliveryId}` }, second]];
+  const rows = [[{ text: t(lang, "tg.gotIt"), callback_data: `gotit:${deliveryId}` }, second]];
+  if (advice && questionsFor(advice).length) {
+    rows.push([{ text: t(lang, "tg.checkIn"), callback_data: checkinCallback(0, advice, "", lang) }]);
+  }
+  return rows;
 }
 
 export type SendOutcome = { status: "sent"; delivery: Delivery } | { status: "failed"; blocked: boolean } | { status: "not_linked" };
 
-export async function sendCard(store: Store, api: TelegramApi, link: Link, card: CardCopy, walk: string, now: Date, opts: { city?: string } = {}): Promise<SendOutcome> {
+export async function sendCard(store: Store, api: TelegramApi, link: Link, card: CardCopy, walk: string, now: Date, opts: { city?: string; advice?: AdviceSnapshot | null } = {}): Promise<SendOutcome> {
   if (link.status !== "linked" || link.chatId === null) return { status: "not_linked" };
   const id = randomUUID();
-  const res = await sendHtml(api, link.chatId, telegramHtml(card, { city: opts.city }), cardButtons(card.lang, id, walk));
+  const res = await sendHtml(api, link.chatId, telegramHtml(card, { city: opts.city }), cardButtons(card.lang, id, walk, opts.advice));
   if (!res.ok) {
     await store.addDelivery({ id, linkId: link.id, kind: "card", telegramMessageId: null, status: "failed", now });
     const blocked = isBlocked(res);

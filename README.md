@@ -36,6 +36,8 @@ deterministically and explains it in the parent's language.
 
 It does **not** invent a blended "Saans score", send WhatsApp messages, give medical advice, or claim to be an official CPCB bulletin. Advice is computed in code; Gemini only rewords the sentences.
 
+High PM2.5 is also shown as a rough comparison: **cigarettes today**, using [Berkeley Earth](https://berkeleyearth.org/air-pollution-and-cigarette-equivalence/) (22 µg/m³ over 24 hours ≈ 1 cigarette a day), and as a multiple of the [WHO 2021 24-hour guideline](https://www.who.int/publications/i/item/9789240034228) of 15 µg/m³. A daily **How did today go?** check-in then estimates exposure avoided from the answers (infiltration, a closed-room purifier, N95, or a cleaner window) and turns that into the same cigarette scale, or a calm, sourced warning if the advice was not followed. Assumptions sit behind **How we estimate**. Check-ins stay in localStorage; Telegram has a Check in button and `/checkin`.
+
 ## How a judge can try it in 3 minutes
 
 Web-only (no account, no Telegram):
@@ -197,7 +199,7 @@ Group privacy mode can stay on: Saans only needs `/start` commands and button ta
 
 ## Tests
 
-**243 tests**, all passing, in about 2 seconds:
+**260 tests**, all passing, in about 2 seconds:
 
 ```bash
 npm test            # vitest: unit + API + accessibility
@@ -205,7 +207,7 @@ npm run lint && npm run typecheck && npm run build
 ```
 
 * **Unit** (`tests/unit`): NAQI/EPA breakpoints and edges, NowCast, engine branches, routine/activity decisions,
-  source adapters and tie-break, i18n parity across all three languages, card copy and Gemini validation, security
+  cigarette and avoided-dose math, source adapters and tie-break, i18n parity across all three languages, card copy and Gemini validation, security
   (escaping, input cleaning, CSP, secret compare), stores.
 * **API** (`tests/api`): every route, including 400/413/415/429, Telegram disabled (503), link create/status (no chat id),
   webhook auth, `/start` binding, one-time codes, Got-it ack, `/stop`, group removal, blocked-bot revoke, nudge cooldown.

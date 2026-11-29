@@ -45,4 +45,5 @@ export const limiters = {
   copy: new RateLimiter(10, 60_000),
   link: new RateLimiter(10, 10 * 60_000),
   send: new RateLimiter(5, 10 * 60_000),
+  checkin: new RateLimiter(30, 60_000),
 };

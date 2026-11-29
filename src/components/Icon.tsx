@@ -50,6 +50,7 @@ export const ICONS = {
   "spark": "<path d=\"M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18\"/>",
   "stethoscope": "<path d=\"M6 4v6a3 3 0 0 0 6 0V4M4 4h4M12 4h4\"/><path d=\"M9 13v2a5 5 0 0 0 10 0v-1\"/><circle cx=\"19\" cy=\"13\" r=\"2\"/>",
   "map": "<path d=\"M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z\"/><path d=\"M15 5.764v15M9 3.236v15\"/>",
+  "smoke": "<path d=\"M5 19h14\"/><path d=\"M8 19c0-3 1.2-4 1.2-7M12 19c0-4 1.8-5 1.8-9M16 19c0-3 1.4-4 1.2-6.5\"/><path d=\"M9.2 10c.6-2-.4-3 .4-5M13.8 8.5c.5-1.8-.3-2.8.5-4\"/>",
 } as const;
 export type IconName = keyof typeof ICONS;
 
@@ -72,3 +73,4 @@ export function Icon({ name, size = 24, sw = 2, className = "" }: { name: IconNa
     />
   );
 }
+

@@ -37,3 +37,19 @@ revoke all on public.telegram_links, public.deliveries from anon, authenticated;
 
 -- Optional housekeeping: unused links older than a day.
 -- delete from public.telegram_links where status = 'pending' and expires_at < now() - interval '1 day';
+
+-- Optional daily check-in rows for the Telegram bot (no names or health data).
+-- The website stores check-ins in localStorage only. This table is unused unless enabled later.
+create table if not exists public.checkins (
+  id            uuid primary key default gen_random_uuid(),
+  chat_id       bigint not null,
+  date_ist      date not null,
+  advice        text not null,
+  answers       text,
+  avoided_cigs  numeric,
+  status        text not null default 'done' check (status in ('open', 'done')),
+  created_at    timestamptz not null default now(),
+  unique (chat_id, date_ist)
+);
+alter table public.checkins enable row level security;
+revoke all on public.checkins from anon, authenticated;

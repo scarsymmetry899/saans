@@ -10,6 +10,9 @@ import { HowSheet, SourceChips } from "@/components/How";
 import { SourceList, WhySheet } from "@/components/Sources";
 import { RoutinePicker } from "@/components/RoutinePicker";
 import { YourDay } from "@/components/YourDay";
+import { CheckInCard } from "@/components/CheckIn";
+import { ImpactLine } from "@/components/ImpactLine";
+import { adviceFromDecision } from "@/lib/impact/checkin";
 import { Seg, Sheet, StateScreen, Switch } from "@/components/ui";
 import { input, NOW, reading, SENSITIVE } from "../helpers";
 
@@ -189,5 +192,20 @@ describe("axe: screens", () => {
     const { HomeScreen } = await import("@/components/screens/Home");
     render(<HomeScreen />);
     expect(await violations()).toEqual([]);
+  });
+});
+
+describe("axe: impact and check-in", () => {
+  it("ImpactLine and CheckInCard have no violations", async () => {
+    const advice = adviceFromDecision(poor)!;
+    const { findByRole } = render(
+      <main>
+        <ImpactLine pm25={118} lang="en" basedOn24h={false} />
+        <CheckInCard advice={advice} lang="en" />
+      </main>,
+    );
+    await findByRole("heading", { name: /how did today go/i });
+    expect(await violations()).toEqual([]);
+    expect(screen.getByText(/cigarettes today/i)).toBeTruthy();
   });
 });

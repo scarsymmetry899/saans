@@ -3,6 +3,7 @@ import type { Lang } from "@/i18n";
 import { t } from "@/i18n";
 import type { CardCopy, RowKey } from "@/lib/copy/card";
 import type { Decision } from "@/lib/decision/types";
+import { ImpactLine } from "./ImpactLine";
 import { Icon, type IconName } from "./Icon";
 import { BAND_RANK } from "./ui";
 
@@ -21,6 +22,7 @@ export function DecisionCard({ card, decision, h1 = false }: { card: CardCopy; d
             {card.common}
           </div>
         ) : null}
+        {decision.pm25Used !== null ? <ImpactLine pm25={decision.pm25Used} lang={card.lang} basedOn24h={decision.basedOn24h} /> : null}
       </div>
       <div className="rows" style={{ paddingBottom: "var(--s5)" }}>
         {card.rows.map((r) => (
@@ -87,6 +89,15 @@ export function ElderCard({ card }: { card: CardCopy }) {
   return (
     <div className="stack" style={{ gap: "var(--s6)" }} lang={card.lang}>
       <H style={{ fontSize: 38, lineHeight: 1.25 }}>{card.situation}</H>
+      {card.rel ? (
+        <div className="relline">
+          <Icon name="smoke" size={28} />
+          <div>
+            <b style={{ fontSize: 22 }}>{card.rel.cigLabel}</b>
+            <small style={{ fontSize: 16 }}>{card.rel.whoLabel}</small>
+          </div>
+        </div>
+      ) : null}
       {card.rows.map((r) => (
         <div className="erow" key={r.key}>
           <div className="ico">

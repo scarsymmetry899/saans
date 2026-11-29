@@ -40,6 +40,28 @@ export const LinkBody = z.object({ destination: z.enum(["dm", "group"]), lang: L
 export const SendBody = CopyBody.extend({ code: LinkCode, voice: z.boolean().optional() });
 export const NudgeBody = z.object({ code: LinkCode, lang: LangSchema });
 
+export const AdviceSchema = z.object({
+  pm25: z.number().min(0).max(2000),
+  windowPm25: z.number().min(0).max(2000).nullable(),
+  basedOn24h: z.boolean(),
+  windowsShut: z.boolean(),
+  purifierOn: z.boolean(),
+  sealRoom: z.boolean(),
+  maskOutside: z.boolean(),
+  shiftSuggested: z.boolean(),
+  stayIn: z.boolean(),
+  skipIncense: z.boolean(),
+});
+export const CheckinAnswersSchema = z.object({
+  windows: z.boolean().optional(),
+  purifier: z.boolean().optional(),
+  mask: z.boolean().optional(),
+  shift: z.boolean().optional(),
+  indoors: z.boolean().optional(),
+  incense: z.boolean().optional(),
+});
+export const CheckinBody = z.object({ advice: AdviceSchema, answers: CheckinAnswersSchema });
+
 export type Profile = z.infer<typeof ProfileSchema>;
 
 /** Uniform 400 body. Never echoes input back. */

@@ -14,6 +14,8 @@ import { HowSheet, SourceChips, useHowSheet } from "../How";
 import { Icon } from "../Icon";
 import { ProfileSheet } from "../ProfileSheet";
 import { YourDay } from "../YourDay";
+import { CheckInCard } from "../CheckIn";
+import { adviceFromDecision } from "@/lib/impact/checkin";
 import { SourceList, WhyLine, WhySheet } from "../Sources";
 import { AppBar, Footer, LangSeg, Loading, Seg, Sheet, SheetRow, Toast } from "../ui";
 import { ErrorState } from "./states";
@@ -98,6 +100,7 @@ export function CardScreen() {
           {card.stale ? <p className="banner warn">{card.stale}</p> : null}
           <ElderCard card={card} />
           <YourDay day={card.day} details={decision.activities} elder />
+          {adviceFromDecision(decision) ? <CheckInCard advice={adviceFromDecision(decision)!} lang={lang} elder /> : null}
           <SourceChips breakdown={b.compare.breakdown} lang={uiLang} now={new Date(b.compare.generatedAt)} onOpen={how.openHow} />
           <p className="help">{card.disclaimer}</p>
         </main>
@@ -143,6 +146,7 @@ export function CardScreen() {
           ) : null}
           <DecisionCard card={card} decision={decision} h1 />
           <YourDay day={card.day} details={decision.activities} />
+          {adviceFromDecision(decision) ? <CheckInCard advice={adviceFromDecision(decision)!} lang={lang} /> : null}
           <SourceChips breakdown={b.compare.breakdown} lang={uiLang} now={new Date(b.compare.generatedAt)} onOpen={how.openHow} />
           <div className="stack" style={{ gap: "var(--s3)" }}>
             <Link href="/tips" className="disclose">

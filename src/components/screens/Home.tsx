@@ -12,6 +12,7 @@ import { DEFAULT_PROFILE, engineProfile, useProfile } from "@/lib/client/profile
 import type { CompareResponse } from "@/lib/sources/compare";
 import { AreaPicker } from "../AreaPicker";
 import { HowSheet, MainAqi, SourceChips, useHowSheet } from "../How";
+import { ImpactLine } from "../ImpactLine";
 import { YourDay } from "../YourDay";
 import { Icon, type IconName } from "../Icon";
 import { Band, BrandBar, Footer } from "../ui";
@@ -83,6 +84,7 @@ function Preview({ lat, lon, city, label, profile, showDay = false }: { lat: num
         {air ? (
           <>
             <SourceChips breakdown={air.breakdown} lang={lang} now={new Date(air.generatedAt)} onOpen={how.openHow} />
+            {pm !== null ? <ImpactLine pm25={pm} lang={lang} basedOn24h={Boolean(d?.basedOn24h || air.breakdown.pick.rule === "average24h")} /> : null}
           </>
         ) : null}
       </section>

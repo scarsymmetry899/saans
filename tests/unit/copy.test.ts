@@ -19,6 +19,8 @@ describe("buildCard", () => {
     expect(c.rows[0]!.detail).toBe("Safer 10:00 AM–12:00 PM · ~30% cleaner");
     expect(c.myth?.myth).toContain("immunity");
     expect(c.via).toBe("fallback");
+    expect(c.rel?.cigLabel).toMatch(/5\.4 cigarettes/);
+    expect(c.rel?.whoLabel).toMatch(/7.9× the WHO/);
   });
   it("Hindi and Telugu cards use their own words", () => {
     expect(buildCard(poor, "hi").rows[0]!.verdict).toBe("रुकिए");

@@ -8,6 +8,7 @@ import { GET as linkGet, POST as linkPost } from "@/app/api/telegram/link/route"
 import { POST as send } from "@/app/api/telegram/send/route";
 import { POST as nudge } from "@/app/api/telegram/nudge/route";
 import { POST as webhook } from "@/app/api/telegram/webhook/route";
+import { POST as checkin } from "@/app/api/checkin/route";
 import { MemoryStore, setStore } from "@/lib/store";
 import { jsonRequest, jsonResponse, openMeteoPayload } from "../helpers";
 
@@ -326,6 +327,8 @@ describe("POST /api/telegram/send and /nudge", () => {
     expect(msg.payload.parse_mode).toBe("HTML");
     const kb = (msg.payload.reply_markup as { inline_keyboard: { callback_data: string }[][] }).inline_keyboard;
     expect(kb[0]![0]!.callback_data).toBe(`gotit:${out.deliveryId}`);
+    expect(kb[1]![0]!.callback_data).toMatch(/^ci:0:\d+:\d+:[WPRMSDIX]+:hi:$/);
+    expect(String(msg.payload.text)).toMatch(/सिगरेट|cigarette/i);
   });
   it("409 when the link is not yet connected", async () => {
     const { code } = await (await linkPost(jsonRequest(`${BASE}/api/telegram/link`, { destination: "dm", lang: "hi" }, ip()))).json();
@@ -368,5 +371,37 @@ describe("POST /api/telegram/send and /nudge", () => {
     const res = await nudge(jsonRequest(`${BASE}/api/telegram/nudge`, { code, lang: "hi" }, ip()));
     expect(res.status).toBe(200);
     expect((await res.json()).status).toBe("sent");
+  });
+});
+
+describe("POST /api/checkin", () => {
+  const advice = {
+    pm25: 118,
+    windowPm25: 83,
+    basedOn24h: false,
+    windowsShut: true,
+    purifierOn: true,
+    sealRoom: false,
+    maskOutside: true,
+    shiftSuggested: true,
+    stayIn: false,
+    skipIncense: false,
+  };
+  it("returns avoided cigarettes computed in code", async () => {
+    const res = await checkin(jsonRequest(`${BASE}/api/checkin`, { advice, answers: { windows: true, purifier: true, mask: true, shift: true } }, ip()));
+    expect(res.status).toBe(200);
+    const out = await res.json();
+    expect(out.followedSome).toBe(true);
+    expect(out.avoidedCigarettes).toBeGreaterThan(1);
+    expect(out.avoidedLabel).toMatch(/^\d/);
+    expect(out.questions).toContain("windows");
+  });
+  it("returns zero avoided when nothing was followed", async () => {
+    const out = await (await checkin(jsonRequest(`${BASE}/api/checkin`, { advice, answers: {} }, ip()))).json();
+    expect(out.followedSome).toBe(false);
+    expect(out.avoidedCigarettes).toBe(0);
+  });
+  it("400 on a bad body", async () => {
+    expect((await checkin(jsonRequest(`${BASE}/api/checkin`, { advice: { pm25: -1 } }, ip()))).status).toBe(400);
   });
 });

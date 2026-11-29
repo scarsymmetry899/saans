@@ -1,4 +1,5 @@
 import { formatRange, formatTime, t, type Lang, type MessageKey } from "@/i18n";
+import { relCopy, type RelCopy } from "@/lib/copy/relate";
 import type { ActivityAction } from "@/lib/decision/activities";
 import type { Decision } from "@/lib/decision/types";
 import { istHHMM } from "@/lib/time";
@@ -34,6 +35,7 @@ export interface CardCopy {
   stale: string | null;
   disclaimer: string;
   via: "gemini" | "fallback";
+  rel: RelCopy | null;
 }
 
 /** Fields the language model may reword. Everything else is fixed template text. */
@@ -131,6 +133,7 @@ export function buildCard(d: Decision, lang: Lang, opts: { name?: string } = {})
     stale,
     disclaimer: tt("card.disclaimer"),
     via: "fallback",
+    rel: d.pm25Used !== null ? relCopy(d.pm25Used, lang, d.basedOn24h) : null,
   };
 }
 
@@ -151,6 +154,7 @@ const ICON: Record<RowKey, string> = { walk: "🚶", windows: "🪟", purifier: 
 export function telegramHtml(card: CardCopy, opts: { city?: string; link?: string } = {}): string {
   const lines = [b(card.hello) + " 🙏", escapeHtml(card.situation)];
   if (card.common) lines.push(i(card.common));
+  if (card.rel) lines.push(escapeHtml(`${card.rel.cigLabel} · ${card.rel.whoLabel}`));
   lines.push("");
   for (const r of card.rows) lines.push(`${ICON[r.key]} ${b(`${r.label}: ${r.verdict}`)}. ${escapeHtml(r.why)}${r.detail && r.key === "walk" ? ` ${escapeHtml(r.detail)}` : ""}`);
   if (card.day.length) {
@@ -169,6 +173,7 @@ export function telegramHtml(card: CardCopy, opts: { city?: string; link?: strin
 export function plainText(card: CardCopy): string {
   const lines = [card.hello, card.situation];
   if (card.common) lines.push(card.common);
+  if (card.rel) lines.push(`${card.rel.cigLabel} · ${card.rel.whoLabel}`);
   lines.push("");
   for (const r of card.rows) lines.push(`${ICON[r.key]} ${r.label}: ${r.verdict}. ${r.why}${r.detail ? ` (${r.detail})` : ""}`);
   if (card.day.length) {
@@ -184,6 +189,7 @@ export function plainText(card: CardCopy): string {
 /** What the Listen button reads aloud. Short, no symbols. */
 export function voiceScript(card: CardCopy): string {
   const parts = [card.hello + ".", card.situation];
+  if (card.rel) parts.push(card.rel.cigLabel + ".", card.rel.whoLabel + ".");
   for (const r of card.rows) parts.push(`${r.label}: ${r.verdict}. ${r.why}`);
   for (const dline of card.day.slice(0, 3)) parts.push(`${dline.label}: ${dline.verdict}. ${dline.why}`);
   if (card.myth) parts.push(card.myth.fact);

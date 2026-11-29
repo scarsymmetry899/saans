@@ -6,6 +6,7 @@ import { getStore } from "@/lib/store";
 import { telegramApi, telegramConfig, telegramEnabled } from "@/lib/telegram/bot";
 import { badRequest, SendBody } from "@/lib/validation";
 import { telegramOff } from "../disabled";
+import { adviceFromDecision } from "@/lib/impact/checkin";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
   const now = new Date();
   const bundle = await cardBundle(parsed.data, now);
   if (bundle.decision.band === "unknown") return Response.json({ error: "no_data" }, { status: 503 });
-  const out = await sendCard(store, telegramApi(cfg.token!), link, bundle.card, bundle.decision.walk.action, now, { city: parsed.data.city });
+  const out = await sendCard(store, telegramApi(cfg.token!), link, bundle.card, bundle.decision.walk.action, now, { city: parsed.data.city, advice: adviceFromDecision(bundle.decision) });
   if (out.status === "sent") return Response.json({ status: "sent", deliveryId: out.delivery.id, sentAt: out.delivery.createdAt, via: bundle.card.via });
   return Response.json(out, { status: out.status === "not_linked" ? 409 : 502 });
 }

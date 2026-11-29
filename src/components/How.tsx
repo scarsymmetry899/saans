@@ -7,6 +7,7 @@ import type { BandKey, EpaCategory } from "@/lib/aqi/types";
 import { headlinePm, type AirBreakdown, type SourceSnapshot } from "@/lib/sources/breakdown";
 import type { CompareResponse } from "@/lib/sources/compare";
 import { ageLabel, istHHMM } from "@/lib/time";
+import { ImpactLine, RelSources } from "./ImpactLine";
 import { Icon } from "./Icon";
 import { Band, Sheet } from "./ui";
 
@@ -163,6 +164,13 @@ export function HowSheet({
               <div className="how-tile-band">{t(lang, `epa.${b.epa.category as EpaCategory}`)}</div>
             </div>
           </div>
+        ) : null}
+
+        {chosenPm !== null ? (
+          <>
+            <ImpactLine pm25={chosenPm} lang={lang} basedOn24h={b.pick.rule === "average24h"} compact={false} />
+            <RelSources lang={lang} />
+          </>
         ) : null}
 
         {b.naqi && b.epa ? (
