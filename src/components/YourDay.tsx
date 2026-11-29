@@ -16,7 +16,11 @@ export function YourDay({ day, details, elder = false }: { day: DayLine[]; detai
   const [focus, setFocus] = useState<string | null>(null);
   if (!day.length) return null;
   const shown = open ? day : day.slice(0, 3);
-  const active = details?.find((d) => (d.id === "custom" ? `custom:${d.label ?? ""}` : d.id) === focus) ?? null;
+  const detailId = (d: ActivityDecision) => {
+    const base = d.id === "custom" ? `custom:${d.label ?? ""}` : d.id;
+    return d.time ? `${base}:${d.time}` : base;
+  };
+  const active = details?.find((d) => detailId(d) === focus) ?? null;
   const line = day.find((d) => d.id === focus) ?? null;
 
   return (

@@ -30,7 +30,7 @@ deterministically and explains it in the parent's language.
 ## What it does, and what it does not
 
 * Compares live sources (Open-Meteo, OpenAQ, and CPCB when the government feed is reachable), computes **Indian NAQI and US EPA 2024** AQI in code, and shows the working.
-* Turns those numbers into a decision card and a **Your day** plan from the parent's own routine (walk, temple, market, yoga, school pickup, a doctor's visit, lighting a diya, or a custom activity).
+* Turns those numbers into a decision card and a **Your day** plan from the parent's own routine (walk, temple, market, yoga, school pickup, a doctor's visit, lighting a diya, or a custom activity). Each activity can have more than one usual time, and each slot gets its own line.
 * Indoor air tips with sources, in Hindi, Telugu or English, plus an elder-sized layout.
 * Optionally delivers the card on Telegram, with a Got-it receipt.
 
@@ -199,7 +199,7 @@ Group privacy mode can stay on: Saans only needs `/start` commands and button ta
 
 ## Tests
 
-**260 tests**, all passing, in about 2 seconds:
+**262 tests**, all passing, in about 2 seconds:
 
 ```bash
 npm test            # vitest: unit + API + accessibility

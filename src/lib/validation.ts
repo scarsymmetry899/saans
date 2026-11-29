@@ -18,11 +18,23 @@ const ActivityIdSchema = z.enum([
   "walk", "park", "yoga", "worship", "market", "garden",
   "pickup", "doctor", "transit", "cook", "clean", "incense", "tea", "custom",
 ]);
-export const RoutineItemSchema = z.object({
-  id: ActivityIdSchema,
-  label: z.string().max(80).transform(cleanText).pipe(z.string().max(32)).optional(),
-  time: z.enum(["morning", "afternoon", "evening"]).optional(),
-});
+export const DayPartSchema = z.enum(["morning", "afternoon", "evening"]);
+export const RoutineItemSchema = z
+  .object({
+    id: ActivityIdSchema,
+    label: z.string().max(80).transform(cleanText).pipe(z.string().max(32)).optional(),
+    time: DayPartSchema.optional(),
+    times: z.array(DayPartSchema).max(3).optional(),
+  })
+  .transform((item) => {
+    const listed = item.times ?? [];
+    const times = listed.length
+      ? (["morning", "afternoon", "evening"] as const).filter((p) => listed.includes(p))
+      : item.time
+        ? [item.time]
+        : [];
+    return { id: item.id, ...(item.label ? { label: item.label } : {}), times };
+  });
 export const ProfileSchema = z.object({
   ageBand: z.enum(["50-59", "60-69", "70-79", "80+"]),
   conditions: z.array(z.enum(["none", "asthma", "copd", "heart", "diabetes", "other-respiratory"])).max(6).default(["none"]),

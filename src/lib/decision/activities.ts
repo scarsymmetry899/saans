@@ -30,7 +30,8 @@ export interface RoutineItem {
   id: ActivityId | "custom";
   /** Sanitized short name, required for custom items. */
   label?: string;
-  time?: DayPart;
+  /** Preferred times of day. Empty means no preference. Old `time` is migrated in sanitizeRoutine. */
+  times?: DayPart[];
 }
 
 export interface ActivityDecision {
@@ -89,8 +90,8 @@ export const DEFAULT_TIME: Record<ActivityId, DayPart> = {
 };
 
 export const DEFAULT_ROUTINE: RoutineItem[] = [
-  { id: "walk", time: "morning" },
-  { id: "cook", time: "morning" },
+  { id: "walk", times: ["morning"] },
+  { id: "cook", times: ["morning"] },
 ];
 
 export const CUSTOM_LABEL_MAX = 32;
@@ -108,6 +109,20 @@ function hasLetter(s: string): boolean {
   return /[\p{L}]/u.test(s);
 }
 
+/** Unique morning → afternoon → evening, from `times` or a legacy single `time`. */
+export function readTimes(rec: { time?: unknown; times?: unknown }, fallback?: DayPart): DayPart[] {
+  if (Array.isArray(rec.times)) {
+    const raw = rec.times as unknown[];
+    return DAY_PARTS.filter((p) => raw.includes(p));
+  }
+  if (isDayPart(rec.time)) return [rec.time];
+  return fallback ? [fallback] : [];
+}
+
+export function timesOf(item: RoutineItem): DayPart[] {
+  return Array.isArray(item.times) ? DAY_PARTS.filter((p) => item.times!.includes(p)) : [];
+}
+
 /** Strip a custom label down to a short, safe name. */
 export function sanitizeLabel(raw: string): string {
   let s = cleanText(raw).replace(/https?:\/\/\S+/gi, "").replace(/\s+/g, " ").trim();
@@ -122,8 +137,7 @@ export function sanitizeRoutine(items: unknown): RoutineItem[] {
   const seen = new Set<string>();
   for (const raw of items) {
     if (!raw || typeof raw !== "object") continue;
-    const rec = raw as { id?: unknown; label?: unknown; time?: unknown };
-    const time = isDayPart(rec.time) ? rec.time : undefined;
+    const rec = raw as { id?: unknown; label?: unknown; time?: unknown; times?: unknown };
     if (rec.id === "custom") {
       if (customs >= CUSTOM_MAX) continue;
       const label = typeof rec.label === "string" ? sanitizeLabel(rec.label) : "";
@@ -132,11 +146,11 @@ export function sanitizeRoutine(items: unknown): RoutineItem[] {
       if (seen.has(key)) continue;
       seen.add(key);
       customs += 1;
-      out.push({ id: "custom", label, time });
+      out.push({ id: "custom", label, times: readTimes(rec, undefined) });
     } else if (typeof rec.id === "string" && ID_SET.has(rec.id)) {
       if (seen.has(rec.id)) continue;
       seen.add(rec.id);
-      out.push({ id: rec.id as ActivityId, time: time ?? DEFAULT_TIME[rec.id as ActivityId] });
+      out.push({ id: rec.id as ActivityId, times: readTimes(rec, DEFAULT_TIME[rec.id as ActivityId]) });
     }
     if (out.length >= ROUTINE_MAX) break;
   }
@@ -148,7 +162,7 @@ export function migrateRoutine(parsed: { routine?: unknown; morningWalk?: unknow
   if (Array.isArray(parsed.routine)) return sanitizeRoutine(parsed.routine);
   if (parsed.morningWalk === "no") return [];
   if (parsed.setupDone || parsed.morningWalk === "yes" || parsed.morningWalk === "sometimes") {
-    return [{ id: "walk", time: "morning" }];
+    return [{ id: "walk", times: ["morning"] }];
   }
   return DEFAULT_ROUTINE.map((x) => ({ ...x }));
 }
@@ -187,13 +201,13 @@ function pickWindow(forecast: DecisionInput["hourlyForecast"], now: Date, prefer
   return bestSlot(forecast, now, { fromHour: 6, toHour: 20, lengthHours: 2 });
 }
 
-function decideOne(item: RoutineItem, input: DecisionInput, pm: number | null): ActivityDecision {
+function decideOne(item: RoutineItem, input: DecisionInput, pm: number | null, slot?: DayPart): ActivityDecision {
   const kind: ActivityKind = item.id === "custom" ? "errand" : ACTIVITY_KIND[item.id];
-  const base = { id: item.id, label: item.label, time: item.time, kind, hints: [] as ActivityHint[] };
+  const base = { id: item.id, label: item.label, time: slot, kind, hints: [] as ActivityHint[] };
   if (pm === null) return { ...base, action: "skip", reasonCode: "DAY_NO_DATA" };
 
   const rank = RANK[naqiFromPm25(pm).category];
-  const win = pickWindow(input.hourlyForecast, input.now, item.time);
+  const win = pickWindow(input.hourlyForecast, input.now, slot);
   const shift = worthShifting(pm, win);
   const indoor = item.id !== "custom" && INDOOR_OK.has(item.id);
   const mask: ActivityHint[] = rank >= RANK.moderate ? ["mask"] : [];
@@ -237,8 +251,10 @@ const PART_ORDER: Record<DayPart, number> = { morning: 0, afternoon: 1, evening:
 
 export function sortRoutine(items: RoutineItem[]): RoutineItem[] {
   return [...items].sort((a, b) => {
-    const pa = a.time ? PART_ORDER[a.time] : 9;
-    const pb = b.time ? PART_ORDER[b.time] : 9;
+    const ta = timesOf(a);
+    const tb = timesOf(b);
+    const pa = ta[0] ? PART_ORDER[ta[0]] : 9;
+    const pb = tb[0] ? PART_ORDER[tb[0]] : 9;
     if (pa !== pb) return pa - pb;
     const ka = a.id === "custom" ? 5 : KIND_ORDER[ACTIVITY_KIND[a.id]];
     const kb = b.id === "custom" ? 5 : KIND_ORDER[ACTIVITY_KIND[b.id]];
@@ -246,9 +262,14 @@ export function sortRoutine(items: RoutineItem[]): RoutineItem[] {
   });
 }
 
+function explode(item: RoutineItem): DayPart[] | [undefined] {
+  const times = timesOf(item);
+  return times.length ? times : [undefined];
+}
+
 /** Deterministic per-activity advice. Never invents a blended AQI. */
 export function decideActivities(input: DecisionInput): ActivityDecision[] {
   const items = sortRoutine(sanitizeRoutine(input.profile.routine ?? []));
   const pm = input.pm25Hourly ?? input.pm25_24h;
-  return items.map((item) => decideOne(item, input, pm));
+  return items.flatMap((item) => explode(item).map((slot) => decideOne(item, input, pm, slot)));
 }

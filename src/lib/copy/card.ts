@@ -102,7 +102,8 @@ export function buildCard(d: Decision, lang: Lang, opts: { name?: string } = {})
 
 
   const day: DayLine[] = (d.activities ?? []).map((a) => {
-    const label = a.id === "custom" && a.label ? a.label : tt(`day.act.${a.id}` as MessageKey);
+    const name = a.id === "custom" && a.label ? a.label : tt(`day.act.${a.id}` as MessageKey);
+    const label = a.time ? tt("day.namedTime", { name, part: tt(`day.part.${a.time}` as MessageKey) }) : name;
     const win = a.windowStartIst && a.windowEndIst ? formatRange(lang, a.windowStartIst, a.windowEndIst) : null;
     const verdict = a.action === "shift" && win ? tt("day.shiftTo", { start: win.start, end: win.end }) : tt(`day.action.${a.action}` as MessageKey);
     const whyKey = ({
@@ -119,7 +120,8 @@ export function buildCard(d: Decision, lang: Lang, opts: { name?: string } = {})
     } as Record<string, MessageKey>)[a.reasonCode] ?? "day.why.go";
     const why = win && (a.reasonCode === "DAY_SHIFT") ? tt(whyKey, { start: win.start, end: win.end }) : tt(whyKey);
     const detail = win && a.action !== "shift" ? tt("day.goWindow", { start: win.start, end: win.end }) : undefined;
-    return { id: a.id === "custom" ? `custom:${a.label ?? ""}` : a.id, label, verdict, why, detail, action: a.action };
+    const baseId = a.id === "custom" ? `custom:${a.label ?? ""}` : a.id;
+    return { id: a.time ? `${baseId}:${a.time}` : baseId, label, verdict, why, detail, action: a.action };
   });
 
   return {

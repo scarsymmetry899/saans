@@ -26,7 +26,7 @@ describe("validation", () => {
     expect(ProfileSchema.safeParse({ ageBand: "70-79", conditions: [], morningWalk: "yes", usualWalkTime: "25:00", hasPurifier: "no" }).success).toBe(false);
     const routineOk = ProfileSchema.safeParse({ ageBand: "70-79", conditions: ["none"], morningWalk: "yes", hasPurifier: "yes", routine: [{ id: "custom", label: "  Club meeting  ", time: "evening" }] });
     expect(routineOk.success).toBe(true);
-    if (routineOk.success) expect(routineOk.data.routine?.[0]).toMatchObject({ id: "custom", label: "Club meeting", time: "evening" });
+    if (routineOk.success) expect(routineOk.data.routine?.[0]).toMatchObject({ id: "custom", label: "Club meeting", times: ["evening"] });
     expect(ProfileSchema.safeParse({ ageBand: "70-79", conditions: ["none"], morningWalk: "yes", hasPurifier: "yes", routine: [{ id: "spaceship" }] }).success).toBe(false);
 
   });

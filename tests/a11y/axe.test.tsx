@@ -161,11 +161,15 @@ describe("axe: routine and your day", () => {
   it("RoutinePicker has no violations", async () => {
     render(
       <main>
-        <RoutinePicker value={[{ id: "walk", time: "morning" }]} onChange={() => {}} />
+        <RoutinePicker value={[{ id: "walk", times: ["morning"] }, { id: "cook", times: ["morning", "evening"] }]} onChange={() => {}} />
       </main>,
     );
     expect(await violations()).toEqual([]);
     expect(screen.getByRole("button", { name: /Morning walk/i }).getAttribute("aria-pressed")).toBe("true");
+    const cookTimes = screen.getByRole("group", { name: /Cooking, Usual time/i });
+    expect(cookTimes.querySelector('[aria-pressed="true"]')?.textContent).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Morning$/i }).some((b) => b.getAttribute("aria-pressed") === "true")).toBe(true);
+    expect(screen.getAllByRole("button", { name: /^Evening$/i }).some((b) => b.getAttribute("aria-pressed") === "true")).toBe(true);
   });
   it("YourDay lists the top activities and can expand", async () => {
     render(

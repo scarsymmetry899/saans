@@ -1,10 +1,9 @@
 "use client";
 import { useId, useState } from "react";
 import type { MessageKey } from "@/i18n";
-import { ACTIVITY_IDS, CUSTOM_LABEL_MAX, DEFAULT_TIME, DAY_PARTS, sanitizeLabel, type ActivityId, type DayPart, type RoutineItem } from "@/lib/decision/activities";
+import { ACTIVITY_IDS, CUSTOM_LABEL_MAX, DEFAULT_TIME, DAY_PARTS, sanitizeLabel, timesOf, type ActivityId, type DayPart, type RoutineItem } from "@/lib/decision/activities";
 import { useT } from "@/lib/client/i18n";
 import { Icon, type IconName } from "./Icon";
-import { Seg } from "./ui";
 
 export const ACTIVITY_ICON: Record<ActivityId | "custom", IconName> = {
   walk: "walk",
@@ -32,10 +31,19 @@ export function RoutinePicker({ value, onChange, compact = false }: { value: Rou
     id === "custom" ? value.find((x) => x.id === "custom" && x.label === label) : value.find((x) => x.id === id);
 
   const toggle = (id: ActivityId) => {
-    onChange(selected(id) ? value.filter((x) => x.id !== id) : [...value, { id, time: DEFAULT_TIME[id] }]);
+    onChange(selected(id) ? value.filter((x) => x.id !== id) : [...value, { id, times: [DEFAULT_TIME[id]] }]);
   };
-  const setTime = (item: RoutineItem, time: DayPart) => {
-    onChange(value.map((x) => (x.id === item.id && x.label === item.label ? { ...x, time } : x)));
+  const setTimes = (item: RoutineItem, times: DayPart[]) => {
+    onChange(value.map((x) => (x.id === item.id && x.label === item.label ? { ...x, times } : x)));
+  };
+  const toggleTime = (item: RoutineItem, part: DayPart) => {
+    const cur = new Set(timesOf(item));
+    if (cur.has(part)) cur.delete(part);
+    else cur.add(part);
+    setTimes(item, DAY_PARTS.filter((p) => cur.has(p)));
+  };
+  const toggleAllDay = (item: RoutineItem) => {
+    setTimes(item, timesOf(item).length === DAY_PARTS.length ? [] : [...DAY_PARTS]);
   };
   const addCustom = () => {
     const label = sanitizeLabel(draft);
@@ -44,7 +52,7 @@ export function RoutinePicker({ value, onChange, compact = false }: { value: Rou
       setDraft("");
       return;
     }
-    onChange([...value, { id: "custom", label, time: "morning" }]);
+    onChange([...value, { id: "custom", label, times: ["morning"] }]);
     setDraft("");
     setErr(false);
   };
@@ -82,21 +90,33 @@ export function RoutinePicker({ value, onChange, compact = false }: { value: Rou
       {value.length ? (
         <div className="stack" style={{ gap: "var(--s3)" }}>
           <div className="label">{tr("day.when")}</div>
+          <p className="help" style={{ marginTop: 2 }}>
+            {tr("day.whenHelp")}
+          </p>
           {value.map((item) => {
             const name = item.id === "custom" && item.label ? item.label : tr(`day.act.${item.id}` as MessageKey);
             const key = item.id === "custom" ? `custom:${item.label}` : item.id;
+            const selectedTimes = timesOf(item);
+            const all = selectedTimes.length === DAY_PARTS.length;
             return (
               <div key={key} className="rtime">
                 <span className="rtime-l">
                   <Icon name={ACTIVITY_ICON[item.id]} size={18} />
                   {name}
                 </span>
-                <Seg
-                  label={`${name}, ${tr("day.when")}`}
-                  value={item.time ?? "morning"}
-                  onChange={(v) => setTime(item, v)}
-                  options={DAY_PARTS.map((p) => ({ value: p, label: tr(`day.part.${p}`) }))}
-                />
+                <div className="tchips" role="group" aria-label={`${name}, ${tr("day.when")}`}>
+                  {DAY_PARTS.map((p) => {
+                    const on = selectedTimes.includes(p);
+                    return (
+                      <button key={p} type="button" className={`tchip${on ? " sel" : ""}`} aria-pressed={on} onClick={() => toggleTime(item, p)}>
+                        {tr(`day.part.${p}`)}
+                      </button>
+                    );
+                  })}
+                  <button type="button" className={`tchip${all ? " sel" : ""}`} aria-pressed={all} onClick={() => toggleAllDay(item)}>
+                    {tr("day.part.all")}
+                  </button>
+                </div>
               </div>
             );
           })}

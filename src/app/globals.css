@@ -620,6 +620,12 @@ body.xl .how-from,body.xl .how-disc>summary,body.xl .how-bullets,body.xl .how-fo
 .rchip:active{transform:scale(0.97)}
 .rtime{display:flex;flex-direction:column;gap:6px}
 .rtime-l{display:flex;align-items:center;gap:8px;font:700 var(--fs-sm)/1.3 var(--f-text);color:var(--ink2)}
+.tchips{display:flex;flex-wrap:wrap;gap:6px}
+.tchip{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:6px 12px;border:0;border-radius:999px;background:var(--sunken);box-shadow:0 0 0 1px rgb(26 23 17/.08);font:600 13px/1.2 var(--f-text);color:var(--ink2);cursor:pointer}
+.tchip.sel{background:var(--paper);color:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}
+.tchip:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.tchip:active{transform:scale(0.97)}
+
 .daylist{display:flex;flex-direction:column;gap:var(--s3)}
 .day-h{font:700 18px/1.3 var(--f-display);margin:0}
 .day-ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -640,11 +646,11 @@ body.xl .how-from,body.xl .how-disc>summary,body.xl .how-bullets,body.xl .how-fo
 .daylist.elder .dayrow{min-height:64px}
 .daylist.elder .day-name{font-size:18px}
 .daylist.elder .day-verdict{font-size:20px}
-body.xl .rchip{min-height:44px;font-size:16px}
+body.xl .rchip,body.xl .tchip{min-height:44px;font-size:16px}
 body.xl .day-h{font-size:22px}
 body.xl .day-name,body.xl .day-verdict,body.xl .daymore{font-size:18px}
 @media (prefers-reduced-motion:reduce){
-  .rchip:active,.dayrow:active{transform:none}
+  .rchip:active,.tchip:active,.dayrow:active{transform:none}
 }
 
 /* Relatable comparison + daily check-in */
