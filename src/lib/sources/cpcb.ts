@@ -1,7 +1,10 @@
 import { CITIES } from "@/data/cities";
 import { haversineKm, roundDistanceKm } from "@/lib/aqi";
 import { hoursBetween, parseCpcb as parseCpcbTime } from "@/lib/time";
-import { fetchWithTimeout, logUpstream } from "./fetch";
+import https from "node:https";
+import tls from "node:tls";
+import { ISRG_GEN_Y_PEMS } from "./certs/isrg-gen-y";
+import { logUpstream } from "./fetch";
 import type { AdapterResult } from "./types";
 
 /** data.gov.in resource "Real time Air Quality Index from various locations". */
@@ -79,14 +82,55 @@ export function parseCpcbRecords(records: CpcbRecord[], lat: number, lon: number
   };
 }
 
+
+const CPCB_HEADERS = {
+  accept: "application/json",
+  "user-agent": "Saans/1.0 (air quality assistant; +https://github.com/scarsymmetry899/saans)",
+};
+
+/** GET api.data.gov.in with ISRG Root YR added to Node's default CAs (Gen Y is not in every store yet). */
+function fetchCpcbHttp(url: string, ms: number): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const req = https.request(
+      url,
+      { method: "GET", headers: CPCB_HEADERS, ca: [...tls.rootCertificates, ISRG_GEN_Y_PEMS], timeout: ms },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (c) => chunks.push(c));
+        res.on("end", () => {
+          resolve(
+            new Response(Buffer.concat(chunks), {
+              status: res.statusCode ?? 0,
+              headers: { "content-type": res.headers["content-type"] ?? "application/json" },
+            }),
+          );
+        });
+      },
+    );
+    req.on("timeout", () => {
+      req.destroy();
+      reject(Object.assign(new Error("Timeout"), { name: "AbortError" }));
+    });
+    req.on("error", reject);
+    req.end();
+  });
+}
+
 export async function fetchCpcb(lat: number, lon: number, city: string | undefined, now: Date): Promise<AdapterResult> {
   const key = process.env.DATA_GOV_IN_API_KEY;
   if (!key) return { ok: false, id: "cpcb", reason: "not_configured" };
   const q = new URLSearchParams({ "api-key": key, format: "json", limit: "200", "filters[pollutant_id]": "PM2.5" });
   const filter = cityFilter(lat, lon, city);
   if (filter) q.set("filters[city]", filter);
+  const url = `https://api.data.gov.in/resource/${CPCB_RESOURCE}?${q.toString()}`;
   try {
-    const res = await fetchWithTimeout(`https://api.data.gov.in/resource/${CPCB_RESOURCE}?${q.toString()}`, {}, CPCB_TIMEOUT_MS);
+    let res: Response;
+    try {
+      res = await fetchCpcbHttp(url, CPCB_TIMEOUT_MS);
+    } catch (first) {
+      logUpstream("cpcb", first);
+      res = await fetchCpcbHttp(url, CPCB_TIMEOUT_MS);
+    }
     if (!res.ok) return { ok: false, id: "cpcb", reason: "unavailable" };
     const json = (await res.json()) as { records?: CpcbRecord[] };
     return parseCpcbRecords(json.records ?? [], lat, lon, now);

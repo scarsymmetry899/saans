@@ -1,9 +1,6 @@
 import { epaFromPm25, naqiFromPm25, type BandKey, type EpaCategory } from "@/lib/aqi";
 import { whyTheyDiffer, type Reason } from "@/lib/decision/reasons";
 import { TtlCache } from "./cache";
-import { fetchCpcb } from "./cpcb";
-import { fetchOpenAq } from "./openaq";
-import { fetchOpenMeteo } from "./open-meteo";
 import { buildBreakdown, type AirBreakdown } from "./breakdown";
 import type { AdapterResult, HourPoint, SourceId, SourceReading } from "./types";
 
@@ -86,6 +83,7 @@ export async function compare(lat: number, lon: number, city: string | undefined
   const key = cacheKey(lat, lon);
   const hit = cache.get(key);
   if (hit) return hit;
+  const [{ fetchOpenMeteo }, { fetchCpcb }, { fetchOpenAq }] = await Promise.all([import("./open-meteo"), import("./cpcb"), import("./openaq")]);
   const [om, cpcb, oaq] = await Promise.all([fetchOpenMeteo(lat, lon, now), fetchCpcb(lat, lon, city, now), fetchOpenAq(lat, lon, now)]);
   const result = assemble([om, cpcb, oaq], lat, lon, now);
   if (result.sources.length > 0) cache.set(key, result);

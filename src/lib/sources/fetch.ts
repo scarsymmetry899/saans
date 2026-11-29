@@ -11,6 +11,8 @@ export async function fetchWithTimeout(url: string, init: RequestInit = {}, ms =
 
 /** Log an upstream failure without leaking query strings (which may hold API keys). */
 export function logUpstream(id: string, err: unknown): void {
-  const msg = err instanceof Error ? err.name : String(err);
-  console.warn(`[sources] ${id} failed: ${msg}`);
+  const name = err instanceof Error ? err.name : "Error";
+  const cause = err instanceof Error ? (err as Error & { cause?: { code?: string } }).cause : undefined;
+  const code = cause && typeof cause === "object" && cause && "code" in cause && cause.code ? String(cause.code) : "";
+  console.warn(`[sources] ${id} failed: ${name}${code ? ` ${code}` : ""}`);
 }

@@ -3,6 +3,7 @@ import { compare } from "@/lib/sources/compare";
 import { badRequest, CompareQuery } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "bom1";
 
 export async function GET(req: Request) {
   const rl = limiters.compare.take(clientIp(req));
