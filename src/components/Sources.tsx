@@ -2,6 +2,7 @@
 import type { Lang } from "@/i18n";
 import { t } from "@/i18n";
 import { REASON_ICON, reasonText } from "@/lib/copy/reasons";
+import { headlinePm } from "@/lib/sources/breakdown";
 import type { CompareResponse, IndexedReading } from "@/lib/sources/compare";
 import { ageLabel } from "@/lib/time";
 import { Icon } from "./Icon";
@@ -9,18 +10,19 @@ import { Badge, Band, Sheet, SheetRow } from "./ui";
 
 export function SourceRow({ s, lang, now }: { s: IndexedReading; lang: Lang; now: Date }) {
   const age = s.observedAt ? ageLabel(new Date(s.observedAt), now) : null;
+  const head = headlinePm(s);
   return (
     <article className={`srcr${s.used ? " used" : ""}${s.stale ? " old" : ""}`} aria-label={s.name}>
       <div>
         <div className="nm">{s.name}</div>
-        <div className="meta">{s.kind === "model" ? t(lang, "air.model") : t(lang, "air.station", { km: s.distanceKm ?? "?" })}</div>
+        <div className="meta">{s.kind === "model" ? t(lang, "air.model") : t(lang, head?.averaging === "24h" ? "air.station24h" : "air.station", { km: s.distanceKm ?? "?" })}</div>
         {s.kind === "station" ? <div className="meta">{s.where}</div> : null}
       </div>
       <div className="pmv">
         <span className="num">
-          <span className="tn">{s.pm25 === null ? "—" : Math.round(s.pm25)}</span>
+          <span className="tn">{head ? Math.round(head.pm25) : "—"}</span>
         </span>
-        <small>{t(lang, "air.unit")}</small>
+        <small>{head?.averaging === "24h" ? t(lang, "air.unit24h") : t(lang, "air.unit")}</small>
       </div>
       <div className="idx">
         {s.naqi ? <Band band={s.naqi.category} lang={lang} /> : null}

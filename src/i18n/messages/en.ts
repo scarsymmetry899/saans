@@ -77,7 +77,9 @@ const en = {
   "air.stale": "Stale · {age} ago",
   "air.model": "Model, ~45 km grid",
   "air.station": "Ground station · {km} km",
+  "air.station24h": "Ground station · {km} km · 24 h average",
   "air.unit": "µg/m³ PM2.5",
+  "air.unit24h": "µg/m³ PM2.5 · 24 h avg",
   "air.indexes": "India {naqi} · US {epa}",
   "air.whyLine": "Two scales, live vs daily, distance and freshness explain the gap.",
   "air.why": "Why?",
@@ -138,6 +140,8 @@ const en = {
   "how.source.openaq": "OpenAQ",
   "how.meta.model": "Model · ~45 km grid",
   "how.meta.station": "{where} · {km} km",
+  "how.meta.station24h": "{where} · {km} km · 24 h average",
+  "how.avg24h": "24 h avg",
   "how.subIndex": "PM2.5 sub-index only, not an official multi-pollutant bulletin.",
 
   "card.hello": "Namaste, {name}",

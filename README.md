@@ -101,7 +101,7 @@ With only PM2.5 this is a sub-index, not CPCB's official multi-pollutant AQI; th
 
 Live data: [Open-Meteo Air Quality API / CAMS](https://open-meteo.com/en/docs/air-quality-api) (no key),
 [OpenAQ v3](https://docs.openaq.org/) when `OPENAQ_API_KEY` is set (nearest *fresh* station, current PM2.5 sensor if a site also has a legacy one),
-optional [CPCB real-time AQI on data.gov.in](https://www.data.gov.in/resource/real-time-air-quality-index-various-locations) when `DATA_GOV_IN_API_KEY` is set.
+optional [CPCB real-time AQI on data.gov.in](https://www.data.gov.in/resource/real-time-air-quality-index-various-locations) when `DATA_GOV_IN_API_KEY` is set (the feed's `pollutant_avg` / `avg_value` is a typically 24-hour mean, labelled as such and not used as this hour's concentration).
 
 Index definitions: [CPCB National AQI](https://cpcb.nic.in/National-Air-Quality-Index/) ·
 [US EPA PM2.5 AQI fact sheet, Feb 2024](https://www.epa.gov/system/files/documents/2024-02/pm-naaqs-air-quality-index-fact-sheet.pdf).

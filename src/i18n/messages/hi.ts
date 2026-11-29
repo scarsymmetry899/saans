@@ -76,7 +76,9 @@ const hi: Messages = {
   "air.stale": "पुरानी · {age} पहले",
   "air.model": "मॉडल, ~45 km ग्रिड",
   "air.station": "ज़मीनी केंद्र · {km} km",
+  "air.station24h": "ज़मीनी केंद्र · {km} km · 24 घंटे का औसत",
   "air.unit": "µg/m³ PM2.5",
+  "air.unit24h": "µg/m³ PM2.5 · 24 घंटे औसत",
   "air.indexes": "भारत {naqi} · अमेरिका {epa}",
   "air.whyLine": "दो पैमाने, अभी बनाम दिन भर, दूरी और ताज़गी से फ़र्क आता है।",
   "air.why": "क्यों?",
@@ -137,6 +139,8 @@ const hi: Messages = {
   "how.source.openaq": "OpenAQ",
   "how.meta.model": "मॉडल · लगभग 45 किमी ग्रिड",
   "how.meta.station": "{where} · {km} किमी",
+  "how.meta.station24h": "{where} · {km} किमी · 24 घंटे का औसत",
+  "how.avg24h": "24 घंटे औसत",
   "how.subIndex": "केवल PM2.5 उप-सूचकांक, आधिकारिक बहु-प्रदूषक बुलेटिन नहीं।",
 
   "card.hello": "नमस्ते {name}",

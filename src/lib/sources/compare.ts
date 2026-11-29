@@ -38,8 +38,9 @@ export function pickPrimary(sources: readonly SourceReading[]): SourceReading | 
 }
 
 export function index(s: SourceReading, used: boolean): IndexedReading {
-  const n = s.pm25 === null ? null : naqiFromPm25(s.pm25);
-  const e = s.pm25 === null ? null : epaFromPm25(s.pm25);
+  const conc = s.pm25 ?? s.pm25_24h;
+  const n = conc === null ? null : naqiFromPm25(conc);
+  const e = conc === null ? null : epaFromPm25(conc);
   return {
     ...s,
     used,

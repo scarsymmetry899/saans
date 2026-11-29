@@ -23,6 +23,7 @@ export interface SourceSnapshot {
   status: SourceStatus;
   /** True when this live value is ≥25% away from the chosen PM2.5 (and was not used). */
   outlier: boolean;
+  averaging: "hour" | "24h" | null;
 }
 
 export interface AirBreakdown {
@@ -41,6 +42,14 @@ export interface AirBreakdown {
 }
 
 const NAMES: Record<SourceId, string> = { "open-meteo": "Open-Meteo", cpcb: "CPCB", openaq: "OpenAQ" };
+
+/** The concentration we show for a source, and whether it is this hour or a 24 h mean. */
+export function headlinePm(s: { pm25: number | null; pm25_24h: number | null }): { pm25: number; averaging: "hour" | "24h" } | null {
+  if (s.pm25 !== null) return { pm25: s.pm25, averaging: "hour" };
+  if (s.pm25_24h !== null) return { pm25: s.pm25_24h, averaging: "24h" };
+  return null;
+}
+
 
 function ruleOf(action: CompareResponse["action"]): PickRule {
   if (action.source === "none") return "none";
@@ -77,9 +86,11 @@ export function buildBreakdown(c: Omit<CompareResponse, "breakdown">): AirBreakd
         used: false,
         status: miss?.reason ?? "unavailable",
         outlier: false,
+        averaging: null,
       };
     }
-    const gap = s.pm25 !== null && chosenPm !== null && !s.used ? Math.abs(s.pm25 - chosenPm) / Math.max(chosenPm, 1) : 0;
+    const head = headlinePm(s);
+    const gap = head !== null && chosenPm !== null && !s.used ? Math.abs(head.pm25 - chosenPm) / Math.max(chosenPm, 1) : 0;
     const status: SourceStatus = s.used ? "used" : s.stale ? "stale" : "fresh";
     return {
       id,
@@ -96,6 +107,7 @@ export function buildBreakdown(c: Omit<CompareResponse, "breakdown">): AirBreakd
       used: s.used,
       status,
       outlier: gap >= 0.25,
+      averaging: head?.averaging ?? null,
     };
   });
 

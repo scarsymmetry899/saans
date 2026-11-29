@@ -39,11 +39,15 @@ describe("Open-Meteo", () => {
 });
 
 describe("CPCB", () => {
-  const rec = (station: string, lat: string, lon: string, v: string, at = "28-11-2026 08:00:00") => ({ station, city: "Delhi", latitude: lat, longitude: lon, last_update: at, pollutant_id: "PM2.5", avg_value: v });
-  it("picks the nearest station with a numeric value", () => {
+  const rec = (station: string, lat: string, lon: string, v: string, at = "28-11-2026 08:00:00", extra: Record<string, string> = {}) => ({ station, city: "Delhi", latitude: lat, longitude: lon, last_update: at, pollutant_id: "PM2.5", avg_value: v, ...extra });
+  it("picks the nearest station and treats pollutant_avg as a 24 h mean, not this hour", () => {
     const r = parseCpcbRecords([rec("Far", "28.9", "77.5", "90"), rec("Anand Vihar", "28.647", "77.316", "118"), rec("Broken", "28.61", "77.21", "NA")], 28.62, 77.3, NOW);
     expect(r.ok && r.reading.where).toBe("Anand Vihar");
-    expect(r.ok && r.reading.pm25).toBe(118);
+    expect(r.ok && r.reading).toMatchObject({ pm25: null, pm25_24h: 118, stale: false, observedAt: "2026-11-28T02:30:00.000Z" });
+  });
+  it("accepts the catalog field name pollutant_avg", () => {
+    const r = parseCpcbRecords([{ station: "ITO", city: "Delhi", latitude: "28.63", longitude: "77.24", last_update: "28-11-2026 08:00:00", pollutant_id: "PM2.5", pollutant_avg: "302" }], 28.62, 77.23, NOW);
+    expect(r.ok && r.reading.pm25_24h).toBe(302);
   });
   it("never treats NA as zero", () => {
     expect(parseCpcbRecords([rec("X", "28.6", "77.2", "NA")], 28.6, 77.2, NOW)).toMatchObject({ ok: false, reason: "no_station" });
@@ -51,6 +55,17 @@ describe("CPCB", () => {
   it("flags readings older than 6 h as stale", () => {
     const r = parseCpcbRecords([rec("Old", "28.6", "77.2", "100", "28-11-2026 01:00:00")], 28.6, 77.2, NOW);
     expect(r.ok && r.reading.stale).toBe(true);
+    expect(r.ok && r.reading.pm25_24h).toBe(100);
+  });
+  it("prefers a slightly farther fresh station over a nearer stale one", () => {
+    const r = parseCpcbRecords(
+      [rec("Old close", "28.62", "77.30", "400", "28-11-2026 01:00:00"), rec("Fresh", "28.647", "77.316", "118", "28-11-2026 08:00:00")],
+      28.62,
+      77.3,
+      NOW,
+    );
+    expect(r.ok && r.reading.where).toBe("Fresh");
+    expect(r.ok && r.reading.pm25_24h).toBe(118);
   });
   it("is not configured without a key", async () => {
     vi.stubEnv("DATA_GOV_IN_API_KEY", "");
@@ -113,6 +128,17 @@ describe("pickPrimary tie-break", () => {
   it("then the 24 h mean", () => expect(pickPrimary([{ ...model, pm25: null }])?.pm25_24h).toBe(141));
   it("closest fresh station wins", () => {
     expect(pickPrimary([reading({ id: "openaq", distanceKm: 8.9 }), reading({ distanceKm: 3.8 })])?.id).toBe("cpcb");
+  });
+  it("does not treat a CPCB 24 h average as a live hour, so a fresh OpenAQ station wins", () => {
+    const cpcb = reading({ id: "cpcb", distanceKm: 1.7, pm25: null, pm25_24h: 318 });
+    const openaq = reading({ id: "openaq", distanceKm: 6, pm25: 171 });
+    const model = reading({ id: "open-meteo", name: "Open-Meteo", kind: "model", distanceKm: null, pm25: 124, pm25_24h: 162 });
+    expect(pickPrimary([model, cpcb, openaq])?.id).toBe("openaq");
+  });
+  it("uses the CPCB 24 h mean only when no live hour is available", () => {
+    const cpcb = reading({ id: "cpcb", distanceKm: 1.7, pm25: null, pm25_24h: 318 });
+    expect(pickPrimary([cpcb])?.id).toBe("cpcb");
+    expect(pickPrimary([cpcb, reading({ id: "open-meteo", name: "Open-Meteo", kind: "model", distanceKm: null, pm25: 124 })])?.id).toBe("open-meteo");
   });
 });
 

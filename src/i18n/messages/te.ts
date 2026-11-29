@@ -76,7 +76,9 @@ const te: Messages = {
   "air.stale": "పాతది · {age} క్రితం",
   "air.model": "మోడల్, ~45 km గ్రిడ్",
   "air.station": "భూ కేంద్రం · {km} km",
+  "air.station24h": "భూ కేంద్రం · {km} km · 24 గంటల సగటు",
   "air.unit": "µg/m³ PM2.5",
+  "air.unit24h": "µg/m³ PM2.5 · 24 గం. సగటు",
   "air.indexes": "భారత్ {naqi} · అమెరికా {epa}",
   "air.whyLine": "రెండు స్కేల్‌లు, ఇప్పుడు వర్సెస్ రోజు సగటు, దూరం, తాజాదనం వల్ల తేడా.",
   "air.why": "ఎందుకు?",
@@ -138,6 +140,8 @@ const te: Messages = {
   "how.source.openaq": "OpenAQ",
   "how.meta.model": "మోడల్ · సుమారు 45 కి.మీ గ్రిడ్",
   "how.meta.station": "{where} · {km} కి.మీ",
+  "how.meta.station24h": "{where} · {km} కి.మీ · 24 గంటల సగటు",
+  "how.avg24h": "24 గం. సగటు",
   "how.subIndex": "PM2.5 ఉప-సూచిక మాత్రమే, అధికారిక బహు-కాలుష్య బులెటిన్ కాదు.",
 
   "card.hello": "నమస్తే {name}",

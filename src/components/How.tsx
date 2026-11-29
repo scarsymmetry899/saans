@@ -4,7 +4,7 @@ import type { Lang, MessageKey } from "@/i18n";
 import { t } from "@/i18n";
 import { INDEX_FORMULA, substituteScale, type ScaleExplanation } from "@/lib/aqi/explain";
 import type { BandKey, EpaCategory } from "@/lib/aqi/types";
-import type { AirBreakdown, SourceSnapshot } from "@/lib/sources/breakdown";
+import { headlinePm, type AirBreakdown, type SourceSnapshot } from "@/lib/sources/breakdown";
 import type { CompareResponse } from "@/lib/sources/compare";
 import { ageLabel } from "@/lib/time";
 import { Icon } from "./Icon";
@@ -45,22 +45,25 @@ export function SourceChips({
   return (
     <div className="srcchips" role="group" aria-label={t(lang, "how.chipRow")}>
       {breakdown.sources.map((s) => {
-        const live = s.pm25 !== null;
+        const head = headlinePm(s);
         return (
           <button
             key={s.id}
             type="button"
-            className={`srcchip${s.used ? " used" : ""}${live ? "" : " off"}`}
+            className={`srcchip${s.used ? " used" : ""}${head ? "" : " off"}`}
             onClick={onOpen}
             aria-label={
-              live
-                ? `${sourceTitle(s, lang)}, ${pmLabel(s.pm25!)} µg/m³ PM2.5${s.used ? `, ${t(lang, "how.used")}` : ""}. ${statusText(s, lang, now)}`
+              head
+                ? `${sourceTitle(s, lang)}, ${pmLabel(head.pm25)} µg/m³ PM2.5${head.averaging === "24h" ? `, ${t(lang, "how.avg24h")}` : ""}${s.used ? `, ${t(lang, "how.used")}` : ""}. ${statusText(s, lang, now)}`
                 : `${sourceTitle(s, lang)}, ${statusText(s, lang, now)}`
             }
           >
             <span className="srcchip-name">{sourceTitle(s, lang)}</span>
-            {live ? (
-              <span className="srcchip-val tn">{pmLabel(s.pm25!)}</span>
+            {head ? (
+              <span className="srcchip-val tn">
+                {pmLabel(head.pm25)}
+                {head.averaging === "24h" ? <span className="srcchip-avg">{t(lang, "how.avg24h")}</span> : null}
+              </span>
             ) : (
               <span className="srcchip-off">{statusText(s, lang, now)}</span>
             )}
@@ -119,20 +122,24 @@ export function HowSheet({
         <section>
           <h3 className="how-h">{t(lang, "how.chipRow")}</h3>
           <ul className="how-sources">
-            {b.sources.map((s) => (
+            {b.sources.map((s) => {
+              const head = headlinePm(s);
+              const stationKey = head?.averaging === "24h" ? "how.meta.station24h" : "how.meta.station";
+              return (
               <li key={s.id} className={s.used ? "used" : undefined}>
                 <div className="how-src-top">
                   <b>{sourceTitle(s, lang)}</b>
-                  {s.pm25 !== null ? <span className="tn">{pmLabel(s.pm25)} µg/m³</span> : <span className="muted">{statusText(s, lang, now)}</span>}
+                  {head ? <span className="tn">{pmLabel(head.pm25)} µg/m³</span> : <span className="muted">{statusText(s, lang, now)}</span>}
                 </div>
                 <div className="meta">
-                  {s.kind === "model" ? t(lang, "how.meta.model") : s.kind === "station" ? t(lang, "how.meta.station", { where: s.where ?? s.name, km: s.distanceKm ?? "—" }) : null}
+                  {s.kind === "model" ? t(lang, "how.meta.model") : s.kind === "station" ? t(lang, stationKey, { where: s.where ?? s.name, km: s.distanceKm ?? "—" }) : null}
                   {s.kind !== "missing" ? ` · ${statusText(s, lang, now)}` : null}
                   {s.used ? ` · ${t(lang, "how.used")}` : null}
                   {s.outlier ? ` · ${t(lang, "how.outlier")}` : null}
                 </div>
               </li>
-            ))}
+              );
+            })}
           </ul>
         </section>
         <section>
