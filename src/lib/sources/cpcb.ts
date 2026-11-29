@@ -11,7 +11,7 @@ import type { AdapterResult } from "./types";
 export const CPCB_RESOURCE = "3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69";
 export const STATION_STALE_HOURS = 6;
 /** data.gov.in can be slower than Open-Meteo; city-filtered calls usually finish in ~2 s. */
-const CPCB_TIMEOUT_MS = 8_000;
+const CPCB_TIMEOUT_MS = 12_000;
 
 export interface CpcbRecord {
   station?: string;
