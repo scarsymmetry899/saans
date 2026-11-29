@@ -301,12 +301,14 @@ describe("POST /api/telegram/webhook", () => {
     expect(out.outcome).toBe("stopped");
     expect(String(tgCalls.find((c) => c.method === "sendMessage")?.payload.text)).toMatch(/[\u0900-\u097F]/);
   });
-  it("Got it acknowledges the card and removes the keyboard", async () => {
+  it("Got it acknowledges the card and leaves the Check in button", async () => {
     const code = await linkedCode("en", 31);
     const sent = await (await send(jsonRequest(`${BASE}/api/telegram/send`, { code, lat: lat(), lon: 77.2, profile: PROFILE, lang: "en" }, ip()))).json();
-    const out = await (await hook({ update_id: 5, callback_query: { id: "cq1", data: `gotit:${sent.deliveryId}`, message: { message_id: 42, chat: { id: 31 } } } })).json();
+    const out = await (await hook({ update_id: 5, callback_query: { id: "cq1", data: `gotit:${sent.deliveryId}`, message: { message_id: 42, chat: { id: 31 }, reply_markup: { inline_keyboard: [[{ text: "Got it", callback_data: `gotit:${sent.deliveryId}` }, { text: "Wait", callback_data: `wait:${sent.deliveryId}` }], [{ text: "Check in", callback_data: "ci:0:100:50:W:en:" }]] } } } })).json();
     expect(out.outcome).toBe("acked");
-    expect(tgCalls.some((c) => c.method === "editMessageReplyMarkup")).toBe(true);
+    const edit = tgCalls.find((c) => c.method === "editMessageReplyMarkup");
+    const keyboard = (edit?.payload as { reply_markup?: { inline_keyboard?: unknown } }).reply_markup?.inline_keyboard;
+    expect(keyboard).toEqual([[{ text: "Check in", callback_data: "ci:0:100:50:W:en:" }]]);
     const view = await (await linkGet(new Request(`${BASE}/api/telegram/link?code=${code}`))).json();
     expect(view.deliveries[0].status).toBe("acknowledged");
     expect(view.deliveries[0].ackKind).toBe("gotit");

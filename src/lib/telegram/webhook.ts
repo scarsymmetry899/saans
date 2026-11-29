@@ -17,7 +17,7 @@ import { sendHtml, type TelegramApi } from "./bot";
 export interface Update {
   update_id: number;
   message?: { message_id: number; text?: string; chat: { id: number; type: string }; from?: { first_name?: string } };
-  callback_query?: { id: string; data?: string; message?: { message_id: number; chat: { id: number } } };
+  callback_query?: { id: string; data?: string; message?: { message_id: number; chat: { id: number }; reply_markup?: { inline_keyboard?: { text: string; callback_data?: string }[][] } } };
   my_chat_member?: { chat: { id: number; type: string }; new_chat_member: { status: string } };
 }
 
@@ -64,7 +64,12 @@ export async function handleUpdate(u: Update, deps: { store: Store; api: Telegra
     const d = await store.ackDelivery(m[2]!, m[1]!, now);
     const lang: Lang = (d && (await store.getLinkById(d.linkId))?.lang) || "en";
     await api("answerCallbackQuery", { callback_query_id: cq.id, text: d ? t(lang, "tg.thanksNoName") : undefined });
-    if (d && cq.message) await api("editMessageReplyMarkup", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, reply_markup: { inline_keyboard: [] } });
+    if (d && cq.message) {
+      const kept = (cq.message.reply_markup?.inline_keyboard ?? [])
+        .map((row) => row.filter((b) => parseCheckinCallback(b.callback_data ?? "")))
+        .filter((row) => row.length);
+      await api("editMessageReplyMarkup", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, reply_markup: { inline_keyboard: kept } });
+    }
     return d ? "acked" : "ack_unknown";
   }
 
