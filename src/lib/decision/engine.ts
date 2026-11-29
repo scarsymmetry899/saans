@@ -1,6 +1,6 @@
 import { epaFromPm25, naqiFromPm25, type BandKey } from "@/lib/aqi";
 import { istParts } from "@/lib/time";
-import { decideActivities } from "./activities";
+import { decideActivities, worthShifting } from "./activities";
 import type { Decision, DecisionInput, EngineProfile, ImpactCode, MythCode, PurifierTip } from "./types";
 import { bestWindow } from "./windows";
 
@@ -44,7 +44,7 @@ export function decide(input: DecisionInput): Decision {
   else if (rank === RANK.poor && !sensitive && cleaner) walk = { action: "short_window", reasonCode: "WALK_LATER" };
   else walk = { action: "wait", reasonCode: rank >= RANK.very_poor ? "WALK_WAIT_SEVERE" : "WALK_WAIT" };
 
-  if (win && walk.action !== "go" && (walk.action === "short_window" || (cleaner && rank <= RANK.poor))) {
+  if (win && walk.action !== "go" && (walk.action === "short_window" || worthShifting(pm, win))) {
     walk.windowStartIst = win.startIst;
     walk.windowEndIst = win.endIst;
     walk.windowPm25 = win.meanPm25;

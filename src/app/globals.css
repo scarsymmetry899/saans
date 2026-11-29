@@ -497,6 +497,7 @@ h1.xlh{font-size:44px;line-height:1.08;letter-spacing:-.028em}
 .screen{width:100%;max-width:480px;min-height:100dvh;position:relative}
 .screen.can-wide{max-width:480px}
 .bottombar{position:sticky;bottom:0;z-index:10}
+.screen:has(.bottombar) .page{padding-bottom:128px}
 a.btn,a.disclose,a.iconbtn,a.chip{text-decoration:none;color:inherit}
 a.btn.primary{color:#fff}
 .btn[disabled],.btn[aria-disabled=true]{color:var(--ink3);background:var(--sunken);box-shadow:none;cursor:not-allowed;transform:none}
