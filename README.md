@@ -199,7 +199,7 @@ Group privacy mode can stay on: Saans only needs `/start` commands and button ta
 
 ## Tests
 
-**262 tests**, all passing, in about 2 seconds:
+**264 tests**, all passing, in about 2 seconds:
 
 ```bash
 npm test            # vitest: unit + API + accessibility
@@ -210,7 +210,7 @@ npm run lint && npm run typecheck && npm run build
   cigarette and avoided-dose math, source adapters and tie-break, i18n parity across all three languages, card copy and Gemini validation, security
   (escaping, input cleaning, CSP, secret compare), stores.
 * **API** (`tests/api`): every route, including 400/413/415/429, Telegram disabled (503), link create/status (no chat id),
-  webhook auth, `/start` binding, one-time codes, Got-it ack, `/stop`, group removal, blocked-bot revoke, nudge cooldown.
+  webhook auth, `/start` binding, `/help` in the chat language, one-time codes, Got-it ack, `/stop`, group removal, blocked-bot revoke, nudge cooldown.
 * **Accessibility** (`tests/a11y`): axe-core on the decision card in hi/te/en, elder and group cards, sources, the
   how-sheet, routine picker, Your day, sheets (role, aria-modal, Esc), controls and the Setup/Home screens.
 

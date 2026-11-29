@@ -36,6 +36,8 @@ export interface Store {
   getLinkById(id: string): Promise<Link | null>;
   /** Bind a chat to a pending, unexpired link. Returns null when the code is unknown, used or expired. */
   bindChat(code: string, chatId: number, chatType: string, now: Date): Promise<Link | null>;
+  /** Most recently linked row for this chat, if any. */
+  getLinkedByChat(chatId: number): Promise<Link | null>;
   revokeChat(chatId: number): Promise<number>;
   addDelivery(input: { id?: string; linkId: string; kind: Delivery["kind"]; telegramMessageId: number | null; status: DeliveryStatus; now: Date }): Promise<Delivery>;
   getDelivery(id: string): Promise<Delivery | null>;

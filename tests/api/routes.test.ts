@@ -282,6 +282,25 @@ describe("POST /api/telegram/webhook", () => {
     const out = await (await hook({ update_id: 4, message: { message_id: 1, text: "/start", chat: { id: 5, type: "private" } } })).json();
     expect(out.outcome).toBe("help");
   });
+  it("/help replies, and uses the chat's language once linked", async () => {
+    const unlinked = await (await hook({ update_id: 14, message: { message_id: 1, text: "/help", chat: { id: 77, type: "private" } } })).json();
+    expect(unlinked.outcome).toBe("help");
+    const helpEn = tgCalls.find((c) => c.method === "sendMessage" && c.payload.chat_id === 77);
+    expect(String(helpEn?.payload.text)).toMatch(/Saans website/i);
+    await linkedCode("hi", 78);
+    tgCalls.length = 0;
+    const out = await (await hook({ update_id: 15, message: { message_id: 2, text: "/help", chat: { id: 78, type: "private" } } })).json();
+    expect(out.outcome).toBe("help");
+    const helpHi = tgCalls.find((c) => c.method === "sendMessage");
+    expect(String(helpHi?.payload.text)).toMatch(/[\u0900-\u097F]/);
+  });
+  it("/stop after a Hindi link replies in Hindi", async () => {
+    await linkedCode("hi", 79);
+    tgCalls.length = 0;
+    const out = await (await hook({ update_id: 16, message: { message_id: 3, text: "/stop", chat: { id: 79, type: "private" } } })).json();
+    expect(out.outcome).toBe("stopped");
+    expect(String(tgCalls.find((c) => c.method === "sendMessage")?.payload.text)).toMatch(/[\u0900-\u097F]/);
+  });
   it("Got it acknowledges the card and removes the keyboard", async () => {
     const code = await linkedCode("en", 31);
     const sent = await (await send(jsonRequest(`${BASE}/api/telegram/send`, { code, lat: lat(), lon: 77.2, profile: PROFILE, lang: "en" }, ip()))).json();

@@ -23,7 +23,8 @@ export interface Update {
 
 export const CALLBACK_RE = /^(gotit|wait|later):([0-9a-f-]{36})$/;
 const START_RE = /^\/start(?:@\w+)?(?:\s+([A-Za-z0-9_-]{16,64}))?\s*$/;
-const STOP_RE = /^\/stop(?:@\w+)?\s*$/;
+const STOP_RE = /^\/stop(?:@\w+)?\s*$/i;
+const HELP_RE = /^\/help(?:@\w+)?\s*$/i;
 const CHECKIN_CMD = /^\/checkin(?:@\w+)?\s*$/i;
 
 const Q_KEY: Record<QuestionId, MessageKey> = {
@@ -36,6 +37,10 @@ const Q_KEY: Record<QuestionId, MessageKey> = {
 };
 
 export type Outcome = "linked" | "link_invalid" | "help" | "stopped" | "acked" | "ack_unknown" | "revoked" | "ignored" | "checkin" | "checkin_help" | "checkin_done";
+
+async function langFor(store: Store, chatId: number): Promise<Lang> {
+  return (await store.getLinkedByChat(chatId))?.lang ?? "en";
+}
 
 /** Pure-ish update handler: all I/O goes through `store` and `api`, so tests drive it directly. */
 export async function handleUpdate(u: Update, deps: { store: Store; api: TelegramApi; now: Date }): Promise<Outcome> {
@@ -76,22 +81,29 @@ export async function handleUpdate(u: Update, deps: { store: Store; api: Telegra
   if (!msg?.text) return "ignored";
   const chatId = msg.chat.id;
 
+  const lang = await langFor(store, chatId);
+
   if (CHECKIN_CMD.test(msg.text)) {
-    await sendHtml(api, chatId, escapeHtml(t("en", "tg.checkinHelp")));
+    await sendHtml(api, chatId, escapeHtml(t(lang, "tg.checkinHelp")));
     return "checkin_help";
   }
 
   if (STOP_RE.test(msg.text)) {
     await store.revokeChat(chatId);
-    await sendHtml(api, chatId, escapeHtml(t("en", "tg.stopped")));
+    await sendHtml(api, chatId, escapeHtml(t(lang, "tg.stopped")));
     return "stopped";
+  }
+
+  if (HELP_RE.test(msg.text)) {
+    await sendHtml(api, chatId, escapeHtml(t(lang, "tg.help")));
+    return "help";
   }
 
   const start = START_RE.exec(msg.text);
   if (start) {
     const code = start[1];
     if (!code) {
-      await sendHtml(api, chatId, escapeHtml(t("en", "tg.help")));
+      await sendHtml(api, chatId, escapeHtml(t(lang, "tg.help")));
       return "help";
     }
     const link = await store.bindChat(code, chatId, msg.chat.type, now);

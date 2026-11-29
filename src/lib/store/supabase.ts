@@ -46,6 +46,10 @@ export class SupabaseStore implements Store {
     const [r] = await this.req(q, { method: "PATCH", body: JSON.stringify({ chat_id: chatId, chat_type: chatType, status: "linked", linked_at: now.toISOString() }) });
     return r ? toLink(r) : null;
   }
+  async getLinkedByChat(chatId: number) {
+    const [r] = await this.req(`telegram_links?chat_id=eq.${chatId}&status=eq.linked&order=linked_at.desc&limit=1`, { method: "GET" });
+    return r ? toLink(r) : null;
+  }
   async revokeChat(chatId: number) {
     const rows = await this.req(`telegram_links?chat_id=eq.${chatId}&status=eq.linked`, { method: "PATCH", body: JSON.stringify({ status: "revoked" }) });
     return rows.length;

@@ -26,6 +26,11 @@ export class MemoryStore implements Store {
     Object.assign(l, { chatId, chatType, status: "linked", linkedAt: now.toISOString() });
     return { ...l };
   }
+  async getLinkedByChat(chatId: number) {
+    const matches = [...this.links.values()].filter((l) => l.chatId === chatId && l.status === "linked");
+    matches.sort((a, b) => (b.linkedAt ?? "").localeCompare(a.linkedAt ?? ""));
+    return matches[0] ? { ...matches[0] } : null;
+  }
   async revokeChat(chatId: number) {
     let n = 0;
     for (const l of this.links.values()) if (l.chatId === chatId && l.status === "linked") {
