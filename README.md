@@ -221,9 +221,8 @@ CI runs lint, typecheck, tests and build on every push (GitHub Actions, Node 22,
 * Every control is a real button/link, visible focus rings, sheets trap focus and close on Esc, `prefers-reduced-motion` respected.
 * Colour is never the only signal: bands always carry a word and an icon. Contrast was checked in the design system
   (axe colour-contrast is disabled in jsdom because it has no layout).
-* Mobile Lighthouse on the live home page (29 Nov 2026): **Performance 94**, **Accessibility 96** (contrast on the
-  dimmed "unavailable" source chip and label-in-name on the PM2.5 / source buttons were fixed after this run),
-  **Best Practices 96**. SEO scores 63 only because Vercel sends `X-Robots-Tag: noindex` on every `*.vercel.app`
+* Mobile Lighthouse on the live home page (29 Nov 2026): **Performance 96**, **Accessibility 100**,
+  **Best Practices 96**. SEO scores 66 only because Vercel sends `X-Robots-Tag: noindex` on every `*.vercel.app`
   host; `robots.txt` allows `/` and the app itself does not add a noindex tag.
 
 ## Security and privacy
