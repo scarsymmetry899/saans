@@ -4,7 +4,6 @@ import { cardBundle } from "@/lib/server/pipeline";
 import { badRequest, CopyBody } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
-export const preferredRegion = "bom1";
 
 /** Everything the card screen needs: sources, decision, localised card (Gemini or template), tips. */
 export async function POST(req: Request) {

@@ -4,7 +4,6 @@ import { readJson } from "@/lib/server/http";
 import { badRequest, DecideBody } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
-export const preferredRegion = "bom1";
 
 export async function POST(req: Request) {
   const rl = limiters.decide.take(clientIp(req));

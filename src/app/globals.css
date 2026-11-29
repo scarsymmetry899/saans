@@ -542,14 +542,16 @@ a.btn.primary{color:#fff}
 
 /* ---- how we got this number: subtle source chips + calc sheet ---- */
 .srcchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--s3)}
-.srcchip{display:inline-flex;align-items:baseline;gap:6px;min-height:34px;padding:4px 10px;border:0;border-radius:999px;background:var(--sunken);box-shadow:0 0 0 1px rgb(26 23 17/.08);font:600 13px/1.2 var(--f-text);color:var(--ink2);cursor:pointer}
+.srcchip{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:4px 9px;border:0;border-radius:999px;background:var(--sunken);box-shadow:0 0 0 1px rgb(26 23 17/.08);font:600 13px/1.2 var(--f-text);color:var(--ink2);cursor:pointer;transition:transform 160ms var(--ease-out,cubic-bezier(0.23,1,0.32,1))}
+.srcchip:active{transform:scale(0.97)}
+.srcchip-dot{width:6px;height:6px;border-radius:50%;background:var(--ink);flex:none}
 .srcchip-name{font-weight:700;color:var(--ink3)}
-.srcchip-val{font:600 15px/1 var(--f-num);letter-spacing:-.03em;color:var(--ink);display:inline-flex;align-items:baseline;gap:5px}
+.srcchip-val{font:600 15px/1 var(--f-num);letter-spacing:-.03em;color:var(--ink);display:inline-flex;align-items:baseline;gap:4px}
 .srcchip-avg{font:600 10px/1 var(--f-text);letter-spacing:0;color:var(--ink3);text-transform:uppercase}
 .srcchip-off{font-weight:600;font-size:12px;color:var(--ink3)}
-.srcchip.used{background:var(--paper);box-shadow:0 0 0 1.5px var(--ink);color:var(--ink)}
+.srcchip.used{background:var(--paper);color:var(--ink)}
 .srcchip.used .srcchip-name{color:var(--ink)}
-.srcchip.off{background:transparent;box-shadow:0 0 0 1px rgb(26 23 17/.08)}
+.srcchip.off{background:transparent;opacity:.55}
 .srcchip:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 .main-aqi{display:flex;flex-direction:column;align-items:center;gap:var(--s2);background:none;border:0;padding:0;color:inherit;cursor:pointer;border-radius:var(--r-sm)}
 .main-aqi:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
@@ -571,3 +573,40 @@ body.xl .srcchip{min-height:40px;font-size:16px;padding:6px 12px}
 body.xl .srcchip-val{font-size:18px}
 body.xl .how-sheet p,body.xl .how-formula{font-size:18px!important}
 @media (prefers-reduced-motion:reduce){.srcchip{transition:none}}
+
+.how-sheet{display:flex;flex-direction:column;gap:var(--s5);padding-right:8px}
+.how-hero{text-align:start}
+.how-hero-n{font:600 72px/1 var(--f-num);letter-spacing:-.05em}
+.how-hero-u{font:600 var(--fs-sm)/1.2 var(--f-text);color:var(--ink3);margin-top:2px}
+.how-from{font:400 var(--fs-sm)/1.4 var(--f-text);color:var(--ink2);margin:var(--s3) 0 0}
+.srcplot{direction:ltr;margin:0;padding:36px 10px 4px}
+.srcplot-track{position:relative;height:4px;border-radius:99px;background:rgb(26 23 17/.12)}
+.srcplot-dot{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;background:var(--ink2);transform:translate(-50%,-50%)}
+.srcplot-dot.used{width:14px;height:14px;background:var(--ink);box-shadow:0 0 0 3px var(--paper),0 0 0 4.5px var(--ink)}
+.srcplot-lab{position:absolute;bottom:var(--lift,18px);left:50%;transform:translateX(-50%);font:600 11px/1.2 var(--f-text);color:var(--ink);white-space:nowrap}
+.how-tiles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s3)}
+.how-tile{padding:var(--s4);border-radius:var(--r-md);background:var(--sunken);min-width:0;display:flex;flex-direction:column;gap:var(--s2);align-items:flex-start}
+.how-tile-k{font:700 11px/1 var(--f-text);letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.how-tile-n{font:600 36px/1 var(--f-num);letter-spacing:-.04em}
+.how-tile-band{font:700 var(--fs-sm)/1.2 var(--f-text);color:var(--ink2)}
+.how-disc{border-top:1px solid rgb(26 23 17/.1);padding:var(--s3) 0 0;margin:0}
+.how-disc>summary{cursor:pointer;font:700 var(--fs-sm)/1.4 var(--f-text);list-style:none;display:flex;align-items:center;justify-content:space-between;gap:var(--s3);min-height:32px}
+.how-disc>summary::-webkit-details-marker{display:none}
+.how-disc>summary::after{content:"";width:8px;height:8px;border-inline-end:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(45deg);transition:transform 160ms var(--ease-out,cubic-bezier(0.23,1,0.32,1))}
+.how-disc[open]>summary::after{transform:rotate(225deg)}
+.how-disc>summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:6px}
+.how-math,.how-bullets{margin:var(--s3) 0 0;padding:0}
+.how-bullets{padding-inline-start:1.15em;font:400 var(--fs-sm)/1.45 var(--f-text);color:var(--ink2)}
+.how-math p{margin:0 0 4px;font:700 var(--fs-sm)/1.3 var(--f-text)}
+.how-formula{font-family:var(--f-num)!important;font-weight:600!important;font-size:13px!important;color:var(--ink)!important;letter-spacing:-.02em;overflow-wrap:anywhere;margin:0 0 var(--s3)!important}
+body.xl .srcchip{min-height:40px;font-size:16px;padding:6px 12px}
+body.xl .srcchip-val{font-size:18px}
+body.xl .how-hero-n{font-size:84px}
+body.xl .how-from,body.xl .how-disc>summary,body.xl .how-bullets,body.xl .how-formula,body.xl .how-tile-band{font-size:18px!important}
+@media (hover:hover) and (pointer:fine){
+  .srcchip:hover{background:var(--paper)}
+}
+@media (prefers-reduced-motion:reduce){
+  .srcchip,.how-disc>summary::after{transition:none}
+  .srcchip:active{transform:none}
+}

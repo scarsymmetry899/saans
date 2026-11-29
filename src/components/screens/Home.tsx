@@ -11,7 +11,7 @@ import { useT } from "@/lib/client/i18n";
 import { DEFAULT_PROFILE, engineProfile, useProfile } from "@/lib/client/profile";
 import type { CompareResponse } from "@/lib/sources/compare";
 import { AreaPicker } from "../AreaPicker";
-import { HowLink, HowSheet, MainAqi, SourceChips, useHowSheet } from "../How";
+import { HowSheet, MainAqi, SourceChips, useHowSheet } from "../How";
 import { Icon, type IconName } from "../Icon";
 import { Band, BrandBar, Footer } from "../ui";
 
@@ -80,9 +80,6 @@ function Preview({ lat, lon, city, label }: { lat: number; lon: number; city?: s
         {air ? (
           <>
             <SourceChips breakdown={air.breakdown} lang={lang} now={new Date(air.generatedAt)} onOpen={how.openHow} />
-            <div style={{ marginTop: "var(--s3)" }}>
-              <HowLink lang={lang} onOpen={how.openHow} />
-            </div>
           </>
         ) : null}
       </section>
