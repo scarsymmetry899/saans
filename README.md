@@ -34,7 +34,7 @@ deterministically and explains it in the parent's language.
 * Indoor air tips with sources, in Hindi, Telugu or English, plus an elder-sized layout.
 * Optionally delivers the card on Telegram, with a Got-it receipt.
 
-It does **not** invent a blended "Saans score", send WhatsApp messages, give medical advice, or claim to be an official CPCB bulletin. Advice is computed in code; Gemini only rewords the sentences.
+It does **not** invent a blended "Saans score", send WhatsApp messages, give medical advice, or claim to be an official CPCB bulletin. Advice is computed in code; Gemini may only reword those sentences, and answer Telegram questions from the same live data and engine (it cannot change a decision).
 
 High PM2.5 is also shown as a rough comparison: **cigarettes today**, using [Berkeley Earth](https://berkeleyearth.org/air-pollution-and-cigarette-equivalence/) (22 µg/m³ over 24 hours ≈ 1 cigarette a day), and as a multiple of the [WHO 2021 24-hour guideline](https://www.who.int/publications/i/item/9789240034228) of 15 µg/m³. A daily **How did today go?** check-in then estimates exposure avoided from the answers (infiltration, a closed-room purifier, N95, or a cleaner window) and turns that into the same cigarette scale, or a calm, sourced warning if the advice was not followed. Assumptions sit behind **How we estimate**. Check-ins stay in localStorage; Telegram has a Check in button and `/checkin`.
 
@@ -49,7 +49,7 @@ Web-only (no account, no Telegram):
 
 Optional Telegram path:
 
-5. On **Send**, create a link and open `t.me/Saans_aqi_bot?start=<code>` (or tap the QR). Press **Start**. Send the card; tap **Got it**; confirm the Status screen updates. `/stop` turns messages off.
+5. Open [@Saans_aqi_bot](https://t.me/Saans_aqi_bot). Pick a language and city in the chat (or create a link from **Send** and press **Start**). `/start` sends today's card. Use the menu, `/language`, or type a question such as “is a walk all right this evening?” — Gemini answers from the app's live data. `/stop` turns messages off.
 
 ## Screens
 
@@ -149,15 +149,15 @@ Saans is not medical advice and is not an official CPCB or government air-qualit
 
 ## Telegram flow
 
-The live bot is [@Saans_aqi_bot](https://t.me/Saans_aqi_bot).
+The live bot is [@Saans_aqi_bot](https://t.me/Saans_aqi_bot). A parent can use it without opening the website.
 
-1. Send screen calls `POST /api/telegram/link` → one-time code (18 random bytes), valid 60 min, shown as a
-   `t.me/<bot>?start=<code>` (or `startgroup=`) link and a QR.
-2. Parent taps Start → webhook gets `/start <code>` → chat bound, welcome in the card language.
-3. `POST /api/telegram/send` sends an HTML-escaped card with **Got it** and **I'll wait / Go later** buttons.
-4. Taps arrive as callback queries → delivery acknowledged, keyboard removed; the Status screen polls and shows it.
-5. One gentle reminder per 3 hours while unacknowledged (`/api/telegram/nudge`, 429 on cooldown).
-6. `/stop`, a 403 from Telegram, or the bot being removed from a group revokes the link.
+1. **Set up in the chat:** `/start` (no code) offers हिंदी / తెలుగు / English, then a city from the same list as the app. The area is stored on the link (city and coordinates only — no name or health data). `/language` switches later. A persistent menu covers today's air, Your day, check-in, language, help and stop.
+2. **Or start from the website:** Send screen calls `POST /api/telegram/link` → one-time code (18 random bytes), valid 60 min, shown as a `t.me/<bot>?start=<code>` (or `startgroup=`) link and a QR. After Start, the parent may still be asked for a city if one is not saved.
+3. Once linked with an area, `/start` sends today's card. `POST /api/telegram/send` also sends an HTML-escaped card with **Got it**, **I'll wait / Go later**, and **Check in**.
+4. Taps arrive as callback queries → delivery acknowledged; the Check in button stays. The Status screen polls and shows it.
+5. Free-text questions are answered by Gemini with tool calls (`getAir`, `getDecision`, `getRoutine`, `getTips`, `getCheckin`) into the same live data and engine. Numbers must come from those tools; unsourced numbers fall back to a template. Limit: 10 questions per hour per chat.
+6. One gentle reminder per 3 hours while unacknowledged (`/api/telegram/nudge`, 429 on cooldown).
+7. `/stop`, a 403 from Telegram, or the bot being removed from a group revokes the link.
 
 Chat ids are never returned to the browser. The webhook rejects any request without the exact
 `X-Telegram-Bot-Api-Secret-Token` (constant-time compare) and always answers 200 to valid calls so Telegram does not retry-storm.
@@ -223,7 +223,7 @@ CI runs lint, typecheck, tests and build on every push (GitHub Actions, Node 22,
 * Every control is a real button/link, visible focus rings, sheets trap focus and close on Esc, `prefers-reduced-motion` respected.
 * Colour is never the only signal: bands always carry a word and an icon. Contrast was checked in the design system
   (axe colour-contrast is disabled in jsdom because it has no layout).
-* Mobile Lighthouse on the live home page (29 Nov 2026): **Performance 96**, **Accessibility 100**,
+* Mobile Lighthouse on the live home page (29 Nov 2026): **Performance 94**, **Accessibility 100**,
   **Best Practices 96**. SEO scores 66 only because Vercel sends `X-Robots-Tag: noindex` on every `*.vercel.app`
   host; `robots.txt` allows `/` and the app itself does not add a noindex tag.
 
@@ -232,8 +232,9 @@ CI runs lint, typecheck, tests and build on every push (GitHub Actions, Node 22,
 Per-request CSP nonce with `strict-dynamic`; API responses use `default-src 'none'`; HSTS, `X-Content-Type-Options`,
 `Referrer-Policy`, `Permissions-Policy` (geolocation self only). All inputs are zod-validated with bidi/control
 characters stripped; Telegram text is HTML-escaped with only `<b>`, `<i>`, `https` links. Per-IP / per-code rate limits.
-The server stores only link codes, chat ids and delivery status; no names, ages or health conditions leave the browser
-except inside a single `/api/copy` request, which is not logged.
+The server stores link codes, chat ids, delivery status, and, if set in Telegram, a city, coordinates and an activity
+routine (ids and usual times only). No names, ages or health conditions leave the browser except inside a single
+`/api/copy` request, which is not logged.
 
 ## Limits and known gaps
 
