@@ -1,12 +1,14 @@
 # Saans · साँस · శ్వాస
 
-**Live:** https://saans-abhitejachn-8733s-projects.vercel.app · **Code:** https://github.com/scarsymmetry899/saans · MIT
+**Live:** https://saans-abhitejachn-8733s-projects.vercel.app · **Code:** https://github.com/scarsymmetry899/saans · **Bot:** [@Saans_aqi_bot](https://t.me/Saans_aqi_bot) · MIT
 
 Saans explains *why AQI apps disagree*, then turns the numbers into one plain decision for an elderly parent:
 **walk now or wait, windows open or shut, purifier on, mask or not**. It can send that card to the parent on
 Telegram in **Hindi, Telugu or English**, and shows you when they tap **Got it**.
 
-No login. No tracking. The parent's profile (age band, conditions, walk time) stays in your browser's localStorage.
+No login. No tracking. The parent's profile (age band, conditions, daily routine) stays in your browser's localStorage.
+
+**Built for PromptWars Virtual Challenge 06 (Urban Air Quality Assistant).** The site is public: a judge can use the whole web flow without an account. Telegram is optional.
 
 ---
 
@@ -25,12 +27,34 @@ In a Delhi winter one app says "AQI 293", another says "195", a third says "500+
 Families still have to translate this into "should Papa go for his 6:30 walk?". Saans does that translation
 deterministically and explains it in the parent's language.
 
+## What it does, and what it does not
+
+* Compares live sources (Open-Meteo, OpenAQ, and CPCB when the government feed is reachable), computes **Indian NAQI and US EPA 2024** AQI in code, and shows the working.
+* Turns those numbers into a decision card and a **Your day** plan from the parent's own routine (walk, temple, market, yoga, school pickup, a doctor's visit, lighting a diya, or a custom activity).
+* Indoor air tips with sources, in Hindi, Telugu or English, plus an elder-sized layout.
+* Optionally delivers the card on Telegram, with a Got-it receipt.
+
+It does **not** invent a blended "Saans score", send WhatsApp messages, give medical advice, or claim to be an official CPCB bulletin. Advice is computed in code; Gemini only rewords the sentences.
+
+## How a judge can try it in 3 minutes
+
+Web-only (no account, no Telegram):
+
+1. Open the [live app](https://saans-abhitejachn-8733s-projects.vercel.app). You should see today's PM2.5 for Delhi (or allow location / pick another city).
+2. Tap the big number or a source chip. The sheet shows which source was used, a small comparison, and the India / US working. CPCB may show **Unavailable** from Vercel's servers even though the key is configured — we never invent a number.
+3. Tap **Set up for someone** (or Setup). Add a parent, pick their language, and tap the activities they actually do. Finish setup.
+4. Read the decision card and **Your day**: each activity is go, shift to a cleaner hour, do it indoors, or skip. Open **Tips** for sourced indoor hacks. Switch the site language to Hindi or Telugu; turn on the large type / elder layout if you want.
+
+Optional Telegram path:
+
+5. On **Send**, create a link and open `t.me/Saans_aqi_bot?start=<code>` (or tap the QR). Press **Start**. Send the card; tap **Got it**; confirm the Status screen updates. `/stop` turns messages off.
+
 ## Screens
 
-Home · Air (why the numbers differ) · Setup (3 steps) · Card (decision, Listen, why/sources sheets) · Tips (sourced) ·
+Home · Air (why the numbers differ) · Setup (3 steps, including a routine picker) · Card (decision, **Your day**, Listen, why/sources sheets) · Tips (sourced) ·
 Send (DM or family group, QR + deep link) · Status (waiting / Got it / failed, one reminder per 3 h) · Family · Neighbours (bilingual card).
-A subtle per-source row under the main PM2.5 (Open-Meteo, CPCB, OpenAQ) opens a **How we got this number** sheet: raw readings, the official NAQI and EPA 2024 working, and why apps disagree. Missing sources stay quietly marked "not connected" — we never invent a value, and we never blend sources into a fourth score.
-Every screen is available in **hi / te / en**; the UI language and the parent's card language are independent.
+A quiet row of source chips under the main PM2.5 (Open-Meteo, CPCB, OpenAQ) opens a **How we got this number** sheet: raw readings, the official NAQI and EPA 2024 working, and why apps disagree. Missing or blocked sources stay marked unavailable — we never invent a value, and we never blend sources into a fourth score.
+Every screen is available in **hi / te / en**; the UI language and the parent's card language are independent. Elder mode keeps Send, Listen and routine settings within reach.
 
 ## Architecture
 
@@ -88,14 +112,17 @@ With only PM2.5 this is a sub-index, not CPCB's official multi-pollutant AQI; th
 
 **Decision rules** (bands are NAQI bands; "sensitive" = age 70+ or any condition):
 
-* **Walk:** Good/Satisfactory → go. Otherwise find the cleanest 2-hour window between 10:00 and 16:00 IST on the plan day
-  (today before 16:00, else tomorrow) from the hourly forecast. Moderate → go in the window if it is Moderate or better
-  (sensitive: only if it is a *cleaner band*). Poor → window only for non-sensitive people and only if cleaner. Very poor /
-  Severe → wait. "~30% cleaner" = (now − window mean) / now.
+* **Walk:** Good/Satisfactory → go. Otherwise look for a clearly cleaner 2-hour window between 10:00 and 16:00 IST
+  (today before 16:00, else tomorrow). A later window is suggested only when it is a cleaner band, or at least 25% lower
+  and at most Poor. On Very poor / Severe days the default is to wait, but a clearly cleaner window is still offered
+  when it qualifies. "~30% cleaner" = (now − window mean) / now.
+* **Your day:** each saved activity is independently **go**, **shift** to that window, **do it indoors**, or **skip**.
+  Doctor visits and school pickups are never skipped (mask and a short route instead). Incense is skipped from Moderate
+  up; cooking and cleaning get seal / wet-mop hints.
 * **Windows:** open at Good/Satisfactory, otherwise shut.
 * **Purifier:** with one → run it in a closed room (bedroom). Without → seal one room, wet-mop, no incense.
 * **Mask:** not needed (Good), optional (Satisfactory), N95 needed (Moderate+; short trips only at Very poor+).
-* **Primary source:** fresh nearest ground station → model current hour → 24 h mean (flagged).
+* **Primary source:** fresh nearest ground station with a live hour → model current hour → 24 h mean (flagged).
 
 ## Sources and citations
 
@@ -116,9 +143,11 @@ Tip claims (each tip in the app links its source; wording is softened where evid
 * N95 respirators: [AirNow (US EPA) factsheets](https://www.airnow.gov/wildfire-guide-factsheets/)
 * Health context: [WHO, Ambient air quality and health](https://www.who.int/news-room/fact-sheets/detail/ambient-(outdoor)-air-quality-and-health)
 
-Saans is not medical advice; the card says so.
+Saans is not medical advice and is not an official CPCB or government air-quality bulletin; the card says so.
 
 ## Telegram flow
+
+The live bot is [@Saans_aqi_bot](https://t.me/Saans_aqi_bot).
 
 1. Send screen calls `POST /api/telegram/link` → one-time code (18 random bytes), valid 60 min, shown as a
    `t.me/<bot>?start=<code>` (or `startgroup=`) link and a QR.
@@ -168,20 +197,22 @@ Group privacy mode can stay on: Saans only needs `/start` commands and button ta
 
 ## Tests
 
+**243 tests**, all passing, in about 2 seconds:
+
 ```bash
 npm test            # vitest: unit + API + accessibility
 npm run lint && npm run typecheck && npm run build
 ```
 
-* **Unit** (`tests/unit`): NAQI/EPA breakpoints and edges, NowCast, engine branches, source adapters and tie-break,
-  i18n parity across all three languages, card copy and Gemini validation, security (escaping, input cleaning, CSP,
-  secret compare), stores.
+* **Unit** (`tests/unit`): NAQI/EPA breakpoints and edges, NowCast, engine branches, routine/activity decisions,
+  source adapters and tie-break, i18n parity across all three languages, card copy and Gemini validation, security
+  (escaping, input cleaning, CSP, secret compare), stores.
 * **API** (`tests/api`): every route, including 400/413/415/429, Telegram disabled (503), link create/status (no chat id),
   webhook auth, `/start` binding, one-time codes, Got-it ack, `/stop`, group removal, blocked-bot revoke, nudge cooldown.
-* **Accessibility** (`tests/a11y`): axe-core on the decision card in hi/te/en, elder and group cards, sources, sheets
-  (role, aria-modal, Esc), controls and the Setup/Home screens.
+* **Accessibility** (`tests/a11y`): axe-core on the decision card in hi/te/en, elder and group cards, sources, the
+  how-sheet, routine picker, Your day, sheets (role, aria-modal, Esc), controls and the Setup/Home screens.
 
-CI runs lint, typecheck, tests and build on every push (GitHub Actions, free for public repos).
+CI runs lint, typecheck, tests and build on every push (GitHub Actions, Node 22, `npm ci`).
 
 ## Accessibility
 
@@ -190,6 +221,10 @@ CI runs lint, typecheck, tests and build on every push (GitHub Actions, free for
 * Every control is a real button/link, visible focus rings, sheets trap focus and close on Esc, `prefers-reduced-motion` respected.
 * Colour is never the only signal: bands always carry a word and an icon. Contrast was checked in the design system
   (axe colour-contrast is disabled in jsdom because it has no layout).
+* Mobile Lighthouse on the live home page (29 Nov 2026): **Performance 94**, **Accessibility 96** (contrast on the
+  dimmed "unavailable" source chip and label-in-name on the PM2.5 / source buttons were fixed after this run),
+  **Best Practices 96**. SEO scores 63 only because Vercel sends `X-Robots-Tag: noindex` on every `*.vercel.app`
+  host; `robots.txt` allows `/` and the app itself does not add a noindex tag.
 
 ## Security and privacy
 
@@ -206,5 +241,12 @@ except inside a single `/api/copy` request, which is not logged.
 * **Groups:** Telegram does not let bots list members, so a group shows one shared "Got it" status, not per person.
 * **Rate limits and the memory store are per serverless instance.** Fine for a demo; Supabase makes links durable.
 * **Hindi and Telugu** copy should get a native-speaker review before wide use.
-* Model data is a ~45 km grid. OpenAQ ground stations appear when `OPENAQ_API_KEY` is set; CPCB still needs a data.gov.in key (signup requires a phone OTP).
+* Model data is a ~45 km grid. OpenAQ ground stations appear when `OPENAQ_API_KEY` is set.
+* **CPCB / data.gov.in:** the API key is configured, and a direct fetch from a non-cloud network works, but
+  `data.gov.in` currently refuses connections from Vercel's servers (ECONNREFUSED). The app shows that chip as
+  **Unavailable** rather than a made-up number.
 * PM2.5 only: other pollutants (O₃, NO₂) can raise CPCB's official AQI above what Saans shows.
+
+## License
+
+[MIT](./LICENSE), Copyright 2026 Abhi Teja.

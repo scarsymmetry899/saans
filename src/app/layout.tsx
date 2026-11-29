@@ -12,12 +12,16 @@ const notoSerifDev = Noto_Serif_Devanagari({ subsets: ["devanagari"], weight: ["
 const notoSansTe = Noto_Sans_Telugu({ subsets: ["telugu"], weight: ["400", "600", "700"], variable: "--font-noto-sans-te", display: "swap", preload: false });
 const notoSerifTe = Noto_Serif_Telugu({ subsets: ["telugu"], weight: ["600"], variable: "--font-noto-serif-te", display: "swap", preload: false });
 
+const SITE = "https://saans-abhitejachn-8733s-projects.vercel.app";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
   title: t("en", "meta.title"),
   description: t("en", "meta.description"),
   applicationName: "Saans",
   icons: { icon: "/icon.svg" },
-  openGraph: { title: t("en", "meta.title"), description: t("en", "meta.description"), type: "website" },
+  alternates: { canonical: "/" },
+  openGraph: { title: t("en", "meta.title"), description: t("en", "meta.description"), type: "website", url: SITE },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#F8F5F1" };

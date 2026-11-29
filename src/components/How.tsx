@@ -50,11 +50,6 @@ export function SourceChips({
             type="button"
             className={`srcchip${s.used ? " used" : ""}${head ? "" : " off"}`}
             onClick={onOpen}
-            aria-label={
-              head
-                ? `${name}, ${pmLabel(head.pm25)} µg/m³ PM2.5${head.averaging === "24h" ? `, ${t(lang, "how.avg24h")}` : ""}${s.used ? `, ${t(lang, "how.used")}` : ""}${s.observedAt ? `, ${ageLabel(new Date(s.observedAt), now)}` : ""}`
-                : `${name}, ${offText}`
-            }
           >
             {s.used ? <span className="srcchip-dot" aria-hidden="true" /> : null}
             <span className="srcchip-name">{name}</span>
@@ -66,6 +61,11 @@ export function SourceChips({
             ) : (
               <span className="srcchip-off">{offText}</span>
             )}
+            {head ? (
+              <span className="sr-only">
+                {` µg/m³ PM2.5${s.used ? `, ${t(lang, "how.used")}` : ""}${s.observedAt ? `, ${ageLabel(new Date(s.observedAt), now)}` : ""}`}
+              </span>
+            ) : null}
           </button>
         );
       })}
@@ -207,7 +207,7 @@ export function MainAqi({
   children?: ReactNode;
 }) {
   return (
-    <button type="button" className="main-aqi" onClick={onOpen} aria-label={t(lang, "a11y.mainAqi", { pm: pmLabel(pm25) }) + ". " + t(lang, "a11y.how")}>
+    <button type="button" className="main-aqi" onClick={onOpen}>
       <div className="tn" style={{ font: "600 60px/1 var(--f-num)", letterSpacing: "-.04em" }}>
         {Math.round(pm25)}
       </div>
@@ -215,6 +215,7 @@ export function MainAqi({
         µg/m³ PM2.5
       </div>
       {children}
+      <span className="sr-only">{t(lang, "a11y.how")}</span>
     </button>
   );
 }
