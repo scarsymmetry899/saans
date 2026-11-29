@@ -3,27 +3,37 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { buildCard } from "@/lib/copy/card";
+import type { BandKey } from "@/lib/aqi";
 import type { Decision } from "@/lib/decision/types";
 import { postJson } from "@/lib/client/api";
 import { cityArea } from "@/lib/client/geo";
 import { useT } from "@/lib/client/i18n";
 import { DEFAULT_PROFILE, engineProfile, useProfile } from "@/lib/client/profile";
+import type { CompareResponse } from "@/lib/sources/compare";
 import { AreaPicker } from "../AreaPicker";
+import { HowLink, HowSheet, MainAqi, SourceChips, useHowSheet } from "../How";
 import { Icon, type IconName } from "../Icon";
 import { Band, BrandBar, Footer } from "../ui";
 
 function Preview({ lat, lon, city, label }: { lat: number; lon: number; city?: string; label: string }) {
   const { lang, tr } = useT();
   const [d, setD] = useState<Decision | null>(null);
+  const [air, setAir] = useState<CompareResponse | null>(null);
   const [failed, setFailed] = useState(false);
+  const how = useHowSheet();
   useEffect(() => {
     let live = true;
-    postJson<{ decision: Decision }>("/api/decide", { lat, lon, city, profile: engineProfile(DEFAULT_PROFILE) }).then((r) => {
+    const qs = new URLSearchParams({ lat: String(lat), lon: String(lon), ...(city ? { city } : {}) });
+    Promise.all([
+      fetch(`/api/air?${qs}`).then((r) => (r.ok ? (r.json() as Promise<CompareResponse>) : null)),
+      postJson<{ decision: Decision }>("/api/decide", { lat, lon, city, profile: engineProfile(DEFAULT_PROFILE) }),
+    ]).then(([a, r]) => {
       if (!live) return;
+      if (a && a.sources.length) setAir(a);
       if (r.ok && r.data.decision.band !== "unknown") {
         setD(r.data.decision);
         setFailed(false);
-      } else setFailed(true);
+      } else if (!a) setFailed(true);
     });
     return () => {
       live = false;
@@ -31,32 +41,53 @@ function Preview({ lat, lon, city, label }: { lat: number; lon: number; city?: s
   }, [lat, lon, city]);
   if (failed) return null;
   const card = d ? buildCard(d, lang) : null;
+  const pm = d?.pm25Used ?? air?.breakdown.chosen.pm25 ?? air?.action.pm25 ?? null;
   return (
-    <section className="card" aria-live="polite" aria-busy={!d} style={{ display: "grid", gridTemplateColumns: "120px 1fr", gap: "var(--s4)", alignItems: "center", padding: "var(--s4) var(--s5)" }}>
-      <div className="stack" style={{ alignItems: "center", gap: "var(--s2)" }}>
-        <div className={d ? "" : "skel"} style={{ font: "600 60px/1 var(--f-num)", letterSpacing: "-.04em" }}>
-          <span className="tn">{d ? Math.round(d.pm25Used ?? 0) : "000"}</span>
-        </div>
-        <div className="small muted" style={{ marginTop: -4 }}>
-          µg/m³ PM2.5
-        </div>
-        {d && d.band !== "unknown" ? <Band band={d.band} lang={lang} /> : null}
-      </div>
-      <div className="stack" style={{ gap: "var(--s3)" }}>
-        <div className="kicker">{tr("home.preview", { city: label })}</div>
-        {card ? (
-          <div className="stack" style={{ gap: 4, font: "600 19px/1.25 var(--f-display)" }}>
-            {card.rows.slice(0, 3).map((r) => (
-              <span key={r.key}>
-                {r.label} · {r.verdict.toLowerCase()}
-              </span>
-            ))}
+    <>
+      <section className="card" aria-live="polite" aria-busy={!d && !air} style={{ padding: "var(--s4) var(--s5)" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "120px 1fr", gap: "var(--s4)", alignItems: "center" }}>
+          <div className="stack" style={{ alignItems: "center", gap: "var(--s2)" }}>
+            {pm !== null ? (
+              <MainAqi pm25={pm} lang={lang} onOpen={how.openHow}>
+                {d && d.band !== "unknown" ? <Band band={d.band} lang={lang} /> : air?.breakdown.naqi ? <Band band={air.breakdown.naqi.category as BandKey} lang={lang} /> : null}
+              </MainAqi>
+            ) : (
+              <>
+                <div className="skel" style={{ font: "600 60px/1 var(--f-num)", letterSpacing: "-.04em" }}>
+                  <span className="tn">000</span>
+                </div>
+                <div className="small muted" style={{ marginTop: -4 }}>
+                  µg/m³ PM2.5
+                </div>
+              </>
+            )}
           </div>
-        ) : (
-          <span className="small muted">{tr("home.previewLoading")}</span>
-        )}
-      </div>
-    </section>
+          <div className="stack" style={{ gap: "var(--s3)" }}>
+            <div className="kicker">{tr("home.preview", { city: label })}</div>
+            {card ? (
+              <div className="stack" style={{ gap: 4, font: "600 19px/1.25 var(--f-display)" }}>
+                {card.rows.slice(0, 3).map((r) => (
+                  <span key={r.key}>
+                    {r.label} · {r.verdict.toLowerCase()}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <span className="small muted">{tr("home.previewLoading")}</span>
+            )}
+          </div>
+        </div>
+        {air ? (
+          <>
+            <SourceChips breakdown={air.breakdown} lang={lang} now={new Date(air.generatedAt)} onOpen={how.openHow} />
+            <div style={{ marginTop: "var(--s3)" }}>
+              <HowLink lang={lang} onOpen={how.openHow} />
+            </div>
+          </>
+        ) : null}
+      </section>
+      {air ? <HowSheet compare={air} lang={lang} open={how.open} onClose={how.closeHow} /> : null}
+    </>
   );
 }
 

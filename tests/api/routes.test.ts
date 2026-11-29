@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as health } from "@/app/api/health/route";
 import { GET as compareRoute } from "@/app/api/compare/route";
+import { GET as airRoute } from "@/app/api/air/route";
 import { POST as decide } from "@/app/api/decide/route";
 import { POST as copy } from "@/app/api/copy/route";
 import { GET as linkGet, POST as linkPost } from "@/app/api/telegram/link/route";
@@ -117,6 +118,33 @@ describe("GET /api/compare", () => {
     const res = await compareRoute(new Request(`${BASE}/api/compare?lat=${l}&lon=77.2`, { headers: h }));
     expect(res.status).toBe(429);
     expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
+  });
+});
+
+describe("GET /api/air", () => {
+  it("returns the compare result plus a how-we-got-this-number breakdown", async () => {
+    const res = await airRoute(new Request(`${BASE}/api/air?lat=${lat()}&lon=77.2&city=Delhi`, { headers: ip() }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toContain("s-maxage=900");
+    const body = await res.json();
+    expect(body.breakdown.pick.rule).toBe("model");
+    expect(body.breakdown.chosen.sourceId).toBe("open-meteo");
+    expect(body.breakdown.naqi.index).toBeGreaterThan(0);
+    expect(body.breakdown.epa.index).toBeGreaterThan(0);
+    expect(body.breakdown.sources.map((s: { id: string; status: string }) => [s.id, s.status])).toEqual([
+      ["open-meteo", "used"],
+      ["cpcb", "not_configured"],
+      ["openaq", "not_configured"],
+    ]);
+  });
+  it("rejects coordinates outside India", async () => {
+    expect((await airRoute(new Request(`${BASE}/api/air?lat=51.5&lon=-0.1`, { headers: ip() }))).status).toBe(400);
+  });
+  it("returns 503 no_data when every source is down", async () => {
+    omUp = false;
+    const res = await airRoute(new Request(`${BASE}/api/air?lat=${lat()}&lon=77.2`, { headers: ip() }));
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toBe("no_data");
   });
 });
 

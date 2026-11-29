@@ -539,3 +539,34 @@ a.btn.primary{color:#fff}
   .can-wide .dsk-only{display:flex}
   .can-wide .bottombar{position:static;padding:0;background:none}
 }
+
+/* ---- how we got this number: subtle source chips + calc sheet ---- */
+.srcchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--s3)}
+.srcchip{display:inline-flex;align-items:baseline;gap:6px;min-height:34px;padding:4px 10px;border:0;border-radius:999px;background:var(--sunken);box-shadow:0 0 0 1px rgb(26 23 17/.08);font:600 13px/1.2 var(--f-text);color:var(--ink2);cursor:pointer}
+.srcchip-name{font-weight:700;color:var(--ink3)}
+.srcchip-val{font:600 15px/1 var(--f-num);letter-spacing:-.03em;color:var(--ink)}
+.srcchip-off{font-weight:600;font-size:12px;color:var(--ink3)}
+.srcchip.used{background:var(--paper);box-shadow:0 0 0 1.5px var(--ink);color:var(--ink)}
+.srcchip.used .srcchip-name{color:var(--ink)}
+.srcchip.off{background:transparent;box-shadow:0 0 0 1px rgb(26 23 17/.08)}
+.srcchip:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.main-aqi{display:flex;flex-direction:column;align-items:center;gap:var(--s2);background:none;border:0;padding:0;color:inherit;cursor:pointer;border-radius:var(--r-sm)}
+.main-aqi:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
+.how-link{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:0;font:700 var(--fs-sm)/1.4 var(--f-text);color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.how-link:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.how-sheet p{font-size:var(--fs-sm);line-height:1.5;color:var(--ink2);margin:0}
+.how-h{font:700 var(--fs-body)/1.3 var(--f-display);margin:0 0 var(--s3)}
+.how-sources{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s3)}
+.how-sources li{padding:var(--s3) 0;border-top:1px solid rgb(26 23 17/.08)}
+.how-sources li:first-child{border-top:0;padding-top:0}
+.how-sources li.used .how-src-top b{box-shadow:inset 0 -2px 0 var(--ink)}
+.how-src-top{display:flex;justify-content:space-between;gap:var(--s3);align-items:baseline;font:700 var(--fs-body)/1.3 var(--f-text)}
+.how-src-top .tn{font-weight:600;font-family:var(--f-num);letter-spacing:-.03em}
+.how-chosen{font-weight:700;color:var(--ink)!important}
+.how-scale{margin-top:var(--s4)}
+.how-result{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;font:700 var(--fs-body)/1.3 var(--f-text);margin-bottom:var(--s2)}
+.how-formula{font-family:var(--f-num)!important;font-weight:600!important;font-size:14px!important;color:var(--ink)!important;letter-spacing:-.02em;overflow-wrap:anywhere}
+body.xl .srcchip{min-height:40px;font-size:16px;padding:6px 12px}
+body.xl .srcchip-val{font-size:18px}
+body.xl .how-sheet p,body.xl .how-formula{font-size:18px!important}
+@media (prefers-reduced-motion:reduce){.srcchip{transition:none}}

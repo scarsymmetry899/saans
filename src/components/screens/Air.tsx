@@ -1,14 +1,16 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import type { BandKey } from "@/lib/aqi";
 import { formatTime } from "@/i18n";
 import { useBundle } from "@/lib/client/api";
 import { useT } from "@/lib/client/i18n";
 import { useProfile } from "@/lib/client/profile";
 import { ageLabel, istHHMM } from "@/lib/time";
+import { HowLink, HowSheet, MainAqi, SourceChips, useHowSheet } from "../How";
 import { Icon } from "../Icon";
 import { SourceList, WhyLine, WhySheet } from "../Sources";
-import { AppBar, Footer, LangSeg, Loading, StateScreen } from "../ui";
+import { AppBar, Band, Footer, LangSeg, Loading, StateScreen } from "../ui";
 import { ErrorState } from "./states";
 
 export function AirScreen() {
@@ -16,6 +18,7 @@ export function AirScreen() {
   const [p, , hydrated] = useProfile();
   const [retry, setRetry] = useState(0);
   const [why, setWhy] = useState(false);
+  const how = useHowSheet();
   const load = useBundle(p, p.lang, hydrated, retry);
   const bar = <AppBar back="/" title={tr("air.title")} right={<LangSeg value={lang} onChange={setLang} label={tr("a11y.language")} />} />;
 
@@ -80,6 +83,20 @@ export function AirScreen() {
             </div>
           </div>
         ) : null}
+        {c.breakdown.chosen.pm25 !== null ? (
+          <div className="card" style={{ padding: "var(--s4) var(--s5)", display: "grid", justifyItems: "start", gap: "var(--s3)" }}>
+            <MainAqi pm25={c.breakdown.chosen.pm25} lang={lang} onOpen={how.openHow}>
+              {c.breakdown.naqi ? <Band band={c.breakdown.naqi.category as BandKey} lang={lang} /> : null}
+            </MainAqi>
+            <SourceChips breakdown={c.breakdown} lang={lang} now={new Date(c.generatedAt)} onOpen={how.openHow} />
+            <HowLink lang={lang} onOpen={how.openHow} />
+          </div>
+        ) : (
+          <>
+            <SourceChips breakdown={c.breakdown} lang={lang} now={new Date(c.generatedAt)} onOpen={how.openHow} />
+            <HowLink lang={lang} onOpen={how.openHow} />
+          </>
+        )}
         <SourceList c={c} lang={lang} />
         <WhyLine lang={lang} onOpen={() => setWhy(true)} />
         <p className="help" style={{ margin: 0 }}>
@@ -93,6 +110,7 @@ export function AirScreen() {
       </div>
       <Footer />
       <WhySheet c={c} lang={lang} open={why} onClose={() => setWhy(false)} />
+      <HowSheet compare={c} lang={lang} open={how.open} onClose={how.closeHow} />
     </div>
   );
 }

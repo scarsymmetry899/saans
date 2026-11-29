@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { epaFromPm25, haversineKm, mean, naqiFromPm25, nearest, nowcast, roundDistanceKm } from "@/lib/aqi";
+import { epaFromPm25, explainEpa, explainNaqi, haversineKm, indexFromExplanation, mean, naqiFromPm25, nearest, nowcast, roundDistanceKm, substituteScale } from "@/lib/aqi";
 
 describe("NAQI PM2.5 sub-index (CPCB 2014)", () => {
   it.each([
@@ -116,5 +116,29 @@ describe("distance", () => {
     ]);
     expect(r?.item.id).toBe("av");
     expect(nearest(0, 0, [])).toBeNull();
+  });
+});
+
+describe("index explanations", () => {
+  it("walks the NAQI and EPA 2024 maths for 118 µg/m³", () => {
+    const n = explainNaqi(118);
+    const e = explainEpa(118);
+    expect(n).toMatchObject({ truncated: 118, cLo: 91, cHi: 120, iLo: 201, iHi: 300, index: 293, category: "poor", capped: false });
+    expect(e).toMatchObject({ truncated: 118, cLo: 55.5, cHi: 125.4, iLo: 151, iHi: 200, index: 195, category: "unhealthy", capped: false });
+    expect(indexFromExplanation(n)).toBe(293);
+    expect(indexFromExplanation(e)).toBe(195);
+    expect(substituteScale(n)).toContain("293");
+    expect(substituteScale(e)).toContain("195");
+  });
+  it("shows the official truncation rules", () => {
+    expect(explainNaqi(60.9).truncated).toBe(60);
+    expect(explainNaqi(60.9).category).toBe("satisfactory");
+    expect(explainEpa(9.09).truncated).toBe(9);
+    expect(explainEpa(9.09).category).toBe("good");
+  });
+  it("pins the last band and flags a cap", () => {
+    expect(explainNaqi(431)).toMatchObject({ index: 500, capped: true });
+    expect(substituteScale(explainNaqi(431))).toBe("500");
+    expect(explainEpa(400)).toMatchObject({ index: 500, capped: true });
   });
 });

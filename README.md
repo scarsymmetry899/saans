@@ -29,6 +29,7 @@ deterministically and explains it in the parent's language.
 
 Home · Air (why the numbers differ) · Setup (3 steps) · Card (decision, Listen, why/sources sheets) · Tips (sourced) ·
 Send (DM or family group, QR + deep link) · Status (waiting / Got it / failed, one reminder per 3 h) · Family · Neighbours (bilingual card).
+A subtle per-source row under the main PM2.5 (Open-Meteo, CPCB, OpenAQ) opens a **How we got this number** sheet: raw readings, the official NAQI and EPA 2024 working, and why apps disagree. Missing sources stay quietly marked "not connected" — we never invent a value, and we never blend sources into a fourth score.
 Every screen is available in **hi / te / en**; the UI language and the parent's card language are independent.
 
 ## Architecture
@@ -38,7 +39,7 @@ flowchart LR
   subgraph Browser
     UI[Next.js pages<br/>hi / te / en] -->|profile in localStorage| UI
   end
-  UI -->|POST /api/copy| API
+  UI -->|GET /api/air, POST /api/copy| API
   subgraph Vercel["Vercel (Hobby) – Next.js 16 route handlers"]
     API[API routes<br/>zod + rate limits + CSP] --> CMP[compare.ts<br/>parallel, 4 s timeouts, 15 min cache]
     CMP --> OM[(Open-Meteo / CAMS<br/>live, no key)]
@@ -59,6 +60,8 @@ flowchart LR
 * **Decision engine is pure code** (`src/lib/decision/engine.ts`). Gemini never decides anything: it may only reword the
   template sentences, its output is schema-validated, and it is rejected if it adds any number that is not already in the
   template. On any error or timeout (4 s) the template is used (`via: "fallback"`).
+* **GET /api/air** returns the same compare payload plus a `breakdown` (chosen source, per-source snapshots, NAQI/EPA steps).
+  The how-sheet and the chips use this as the single source of truth. `/api/compare` and `/api/copy` also include `breakdown`.
 * **Graceful degradation:** with no keys at all Saans runs on Open-Meteo alone ("model-only mode"), uses templates,
   an in-memory store, and shows a clear "Telegram sending is off" state with **Copy card as text** instead.
 
@@ -80,6 +83,7 @@ Both indices use the standard linear interpolation
 | AQI | 0–50 Good | 51–100 Moderate | 101–150 USG | 151–200 Unhealthy | 201–300 Very unhealthy | 301–500 Hazardous |
 
 Worked example, PM2.5 = 118: NAQI = 99/29 × 27 + 201 = **293 (Poor)**; EPA = 49/69.9 × 62.5 + 151 = **195 (Unhealthy)**.
+The **How we got this number** sheet shows this working with the live concentration, including truncation and substitution.
 With only PM2.5 this is a sub-index, not CPCB's official multi-pollutant AQI; the app says so.
 
 **Decision rules** (bands are NAQI bands; "sensitive" = age 70+ or any condition):
@@ -95,9 +99,9 @@ With only PM2.5 this is a sub-index, not CPCB's official multi-pollutant AQI; th
 
 ## Sources and citations
 
-Live data: [Open-Meteo Air Quality API / CAMS](https://open-meteo.com/en/docs/air-quality-api),
-optional [CPCB real-time AQI on data.gov.in](https://www.data.gov.in/resource/real-time-air-quality-index-various-locations),
-optional [OpenAQ v3](https://docs.openaq.org/).
+Live data: [Open-Meteo Air Quality API / CAMS](https://open-meteo.com/en/docs/air-quality-api) (no key),
+[OpenAQ v3](https://docs.openaq.org/) when `OPENAQ_API_KEY` is set (nearest *fresh* station, current PM2.5 sensor if a site also has a legacy one),
+optional [CPCB real-time AQI on data.gov.in](https://www.data.gov.in/resource/real-time-air-quality-index-various-locations) when `DATA_GOV_IN_API_KEY` is set.
 
 Index definitions: [CPCB National AQI](https://cpcb.nic.in/National-Air-Quality-Index/) ·
 [US EPA PM2.5 AQI fact sheet, Feb 2024](https://www.epa.gov/system/files/documents/2024-02/pm-naaqs-air-quality-index-fact-sheet.pdf).
@@ -202,5 +206,5 @@ except inside a single `/api/copy` request, which is not logged.
 * **Groups:** Telegram does not let bots list members, so a group shows one shared "Got it" status, not per person.
 * **Rate limits and the memory store are per serverless instance.** Fine for a demo; Supabase makes links durable.
 * **Hindi and Telugu** copy should get a native-speaker review before wide use.
-* Model data is a ~45 km grid; ground stations need the optional keys.
+* Model data is a ~45 km grid. OpenAQ ground stations appear when `OPENAQ_API_KEY` is set; CPCB still needs a data.gov.in key (signup requires a phone OTP).
 * PM2.5 only: other pollutants (O₃, NO₂) can raise CPCB's official AQI above what Saans shows.

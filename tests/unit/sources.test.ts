@@ -3,7 +3,8 @@ import { TtlCache } from "@/lib/sources/cache";
 import { assemble, cacheKey, pickPrimary } from "@/lib/sources/compare";
 import { parseCpcbRecords } from "@/lib/sources/cpcb";
 import { openMeteoUrl, parseOpenMeteo } from "@/lib/sources/open-meteo";
-import { parseOpenAq } from "@/lib/sources/openaq";
+import { parseOpenAq, rankOpenAqLocations } from "@/lib/sources/openaq";
+import { buildBreakdown } from "@/lib/sources/breakdown";
 import { whyTheyDiffer } from "@/lib/decision/reasons";
 import { NOW, openMeteoPayload, reading } from "../helpers";
 
@@ -66,6 +67,37 @@ describe("OpenAQ", () => {
       NOW,
     );
     expect(r.ok && r.reading).toMatchObject({ id: "openaq", distanceKm: 8.9, pm25: 131.2, stale: true });
+  });
+  it("prefers the most recently observed PM2.5 sensor when a site has a legacy one", () => {
+    const r = parseOpenAq(
+      [{
+        id: 2,
+        name: "R K Puram, Delhi - DPCC",
+        distance: 5980,
+        coordinates: { latitude: 28.56, longitude: 77.18 },
+        sensors: [
+          { id: 35, parameter: { name: "pm25" } },
+          { id: 12234787, parameter: { name: "pm25" } },
+        ],
+      }],
+      [
+        { sensorsId: 35, value: 201, datetime: { utc: "2018-02-21T00:00:00Z" } },
+        { sensorsId: 12234787, value: 171, datetime: { utc: "2026-11-28T03:00:00Z" } },
+      ],
+      NOW,
+    );
+    expect(r.ok && r.reading).toMatchObject({ where: "R K Puram, Delhi - DPCC", pm25: 171, stale: false, observedAt: "2026-11-28T03:00:00.000Z" });
+  });
+  it("ranks freshly updated locations ahead of a nearer but dead station", () => {
+    const ranked = rankOpenAqLocations(
+      [
+        { id: 1, name: "Mandir Marg, Delhi - DPCC", distance: 2400, datetimeLast: { utc: "2018-02-21T00:00:00Z" } },
+        { id: 2, name: "R K Puram, Delhi - DPCC", distance: 5980, datetimeLast: { utc: "2026-11-28T03:00:00Z" } },
+        { id: 3, name: "Older farther", distance: 9000, datetimeLast: { utc: "2020-01-01T00:00:00Z" } },
+      ],
+      NOW,
+    );
+    expect(ranked.map((l) => l.id)).toEqual([2, 1, 3]);
   });
   it("is not configured without a key", async () => {
     vi.stubEnv("OPENAQ_API_KEY", "");
@@ -132,5 +164,63 @@ describe("TtlCache", () => {
     expect(c.get("c")).toBe(3);
     t = 200;
     expect(c.get("c")).toBeUndefined();
+  });
+});
+
+describe("buildBreakdown", () => {
+  it("documents a model pick and lists unconnected sources", () => {
+    const c = assemble(
+      [
+        { ok: true, reading: reading({ id: "open-meteo", name: "Open-Meteo", kind: "model", distanceKm: null, pm25: 96, pm25_24h: 141, nowcast: 96 }), forecast: [] },
+        { ok: false, id: "cpcb", reason: "not_configured" },
+        { ok: false, id: "openaq", reason: "not_configured" },
+      ],
+      28.6,
+      77.2,
+      NOW,
+    );
+    const b = c.breakdown;
+    expect(b.pick.rule).toBe("model");
+    expect(b.chosen).toMatchObject({ pm25: 96, sourceId: "open-meteo", rule: "model" });
+    expect(b.naqi?.index).toBe(218);
+    expect(b.epa?.index).toBeGreaterThan(0);
+    expect(b.sources.map((s) => [s.id, s.status, s.pm25])).toEqual([
+      ["open-meteo", "used", 96],
+      ["cpcb", "not_configured", null],
+      ["openaq", "not_configured", null],
+    ]);
+  });
+  it("uses a fresh station and flags a large unused gap", () => {
+    const c = assemble(
+      [
+        { ok: true, reading: reading({ id: "open-meteo", name: "Open-Meteo", kind: "model", distanceKm: null, pm25: 80, pm25_24h: 141 }) },
+        { ok: true, reading: reading({}) },
+        { ok: false, id: "openaq", reason: "unavailable" },
+      ],
+      28.6,
+      77.2,
+      NOW,
+    );
+    expect(c.breakdown.pick.rule).toBe("fresh_station");
+    expect(c.breakdown.chosen.sourceId).toBe("cpcb");
+    expect(c.breakdown.naqi?.index).toBe(293);
+    expect(c.breakdown.epa?.index).toBe(195);
+    const model = c.breakdown.sources.find((s) => s.id === "open-meteo")!;
+    expect(model).toMatchObject({ used: false, status: "fresh", outlier: true, pm25: 80 });
+    expect(c.breakdown.sources.find((s) => s.id === "openaq")?.status).toBe("unavailable");
+  });
+  it("falls back to the 24 h mean and to none", () => {
+    const avg = assemble(
+      [{ ok: true, reading: reading({ id: "open-meteo", name: "Open-Meteo", kind: "model", distanceKm: null, pm25: null, pm25_24h: 141 }) }, { ok: false, id: "cpcb", reason: "no_station" }, { ok: false, id: "openaq", reason: "not_configured" }],
+      28.6,
+      77.2,
+      NOW,
+    );
+    expect(avg.breakdown.pick.rule).toBe("average24h");
+    expect(avg.breakdown.naqi).not.toBeNull();
+    const empty = assemble([], 28.6, 77.2, NOW);
+    expect(empty.breakdown.pick.rule).toBe("none");
+    expect(empty.breakdown.naqi).toBeNull();
+    expect(buildBreakdown(empty).sources).toHaveLength(3);
   });
 });

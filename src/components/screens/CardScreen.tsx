@@ -10,6 +10,7 @@ import { useProfile } from "@/lib/client/profile";
 import { useSpeech } from "@/lib/client/speech";
 import { istHHMM } from "@/lib/time";
 import { DecisionCard, ElderCard, ROW_ICON } from "../Card";
+import { HowLink, HowSheet, SourceChips, useHowSheet } from "../How";
 import { Icon } from "../Icon";
 import { ProfileSheet } from "../ProfileSheet";
 import { SourceList, WhyLine, WhySheet } from "../Sources";
@@ -33,6 +34,7 @@ export function CardScreen() {
   const [sheet, setSheet] = useState<null | "why" | "sources" | "profile">(null);
   const [toast, setToast] = useState<string | null>(null);
   const speech = useSpeech();
+  const how = useHowSheet();
   const load = useBundle(p, lang, hydrated, retry);
 
   useEffect(() => {
@@ -94,6 +96,8 @@ export function CardScreen() {
           </div>
           {card.stale ? <p className="banner warn">{card.stale}</p> : null}
           <ElderCard card={card} />
+          <SourceChips breakdown={b.compare.breakdown} lang={uiLang} now={new Date(b.compare.generatedAt)} onOpen={how.openHow} />
+          <HowLink lang={uiLang} onOpen={how.openHow} />
           <p className="help">{card.disclaimer}</p>
         </main>
         <div className="bottombar" style={{ background: "#fff" }}>
@@ -106,6 +110,7 @@ export function CardScreen() {
             </button>
           ) : null}
         </div>
+        <HowSheet compare={b.compare} lang={uiLang} open={how.open} onClose={how.closeHow} />
         <Toast text={toast} />
       </div>
     );
@@ -132,6 +137,8 @@ export function CardScreen() {
             </div>
           ) : null}
           <DecisionCard card={card} decision={decision} h1 />
+          <SourceChips breakdown={b.compare.breakdown} lang={uiLang} now={new Date(b.compare.generatedAt)} onOpen={how.openHow} />
+          <HowLink lang={uiLang} onOpen={how.openHow} />
           <div className="stack" style={{ gap: "var(--s3)" }}>
             <Link href="/tips" className="disclose">
               <span style={{ display: "flex", gap: "var(--s3)", alignItems: "center" }}>
@@ -184,6 +191,7 @@ export function CardScreen() {
         <p className="help">{tr(card.via === "gemini" ? "card.via.gemini" : "card.via.fallback")}</p>
       </Sheet>
       <WhySheet c={b.compare} lang={uiLang} open={sheet === "sources"} onClose={() => setSheet(null)} />
+      <HowSheet compare={b.compare} lang={uiLang} open={how.open} onClose={how.closeHow} />
       <ProfileSheet open={sheet === "profile"} onClose={() => setSheet(null)} />
       <Toast text={toast} />
     </div>

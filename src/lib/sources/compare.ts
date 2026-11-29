@@ -4,6 +4,7 @@ import { TtlCache } from "./cache";
 import { fetchCpcb } from "./cpcb";
 import { fetchOpenAq } from "./openaq";
 import { fetchOpenMeteo } from "./open-meteo";
+import { buildBreakdown, type AirBreakdown } from "./breakdown";
 import type { AdapterResult, HourPoint, SourceId, SourceReading } from "./types";
 
 export interface IndexedReading extends SourceReading {
@@ -24,6 +25,7 @@ export interface CompareResponse {
   primary: SourceId | null;
   /** Decision input: chosen current PM2.5 and where it came from. */
   action: { pm25: number | null; pm25_24h: number | null; source: "station" | "model" | "average24h" | "none"; stale: boolean; observedAt: string | null };
+  breakdown: AirBreakdown;
 }
 
 /** Tie-break: fresh ground station, then model current hour, then 24 h mean (spec §5.1). */
@@ -53,7 +55,7 @@ export function assemble(results: readonly AdapterResult[], lat: number, lon: nu
   const forecast = results.flatMap((r) => (r.ok && r.forecast ? r.forecast : []));
   const primary = pickPrimary(readings);
   const avgOnly = primary !== null && primary.pm25 === null;
-  return {
+  const result: Omit<CompareResponse, "breakdown"> = {
     generatedAt: now.toISOString(),
     lat,
     lon,
@@ -70,6 +72,7 @@ export function assemble(results: readonly AdapterResult[], lat: number, lon: nu
       observedAt: primary?.observedAt ?? null,
     },
   };
+  return { ...result, breakdown: buildBreakdown(result) };
 }
 
 const cache = new TtlCache<CompareResponse>(15 * 60_000);

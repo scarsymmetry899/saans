@@ -6,6 +6,7 @@ import { buildCard } from "@/lib/copy/card";
 import { decide } from "@/lib/decision/engine";
 import { assemble } from "@/lib/sources/compare";
 import { DecisionCard, ElderCard, GroupCard, Myth } from "@/components/Card";
+import { HowSheet, SourceChips } from "@/components/How";
 import { SourceList, WhySheet } from "@/components/Sources";
 import { Seg, Sheet, StateScreen, Switch } from "@/components/ui";
 import { input, NOW, reading, SENSITIVE } from "../helpers";
@@ -80,6 +81,38 @@ describe("axe: sources", () => {
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(dialog.getAttribute("aria-label") || dialog.getAttribute("aria-labelledby")).toBeTruthy();
     expect(await violations()).toEqual([]);
+  });
+});
+
+describe("axe: how we got this number", () => {
+  it("SourceChips have no violations and never invent a value", async () => {
+    render(
+      <main>
+        <SourceChips breakdown={compare.breakdown} lang="en" now={NOW} onOpen={() => {}} />
+      </main>,
+    );
+    expect(await violations()).toEqual([]);
+    expect(screen.getByRole("button", { name: /OpenAQ/i }).textContent).toMatch(/Not connected/i);
+    expect(screen.getByRole("button", { name: /CPCB|Anand Vihar/i }).textContent).toMatch(/118|µg/);
+  });
+  it("HowSheet is a labelled modal dialog", async () => {
+    render(<HowSheet compare={compare} lang="en" open onClose={() => {}} />);
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    expect(dialog.getAttribute("aria-label")).toMatch(/how we got this number/i);
+    expect(dialog.textContent).toMatch(/293/);
+    expect(dialog.textContent).toMatch(/195/);
+    expect(await violations()).toEqual([]);
+  });
+  it("Escape closes the HowSheet", () => {
+    const onClose = vi.fn();
+    render(<HowSheet compare={compare} lang="en" open onClose={onClose} />);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).toHaveBeenCalled();
+  });
+  it("renders nothing when the HowSheet is closed", () => {
+    render(<HowSheet compare={compare} lang="en" open={false} onClose={() => {}} />);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 
