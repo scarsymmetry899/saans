@@ -158,7 +158,13 @@ export function telegramHtml(card: CardCopy, opts: { city?: string; link?: strin
   if (card.common) lines.push(i(card.common));
   if (card.rel) lines.push(escapeHtml(`${card.rel.cigLabel} · ${card.rel.whoLabel}`));
   lines.push("");
-  for (const r of card.rows) lines.push(`${ICON[r.key]} ${b(`${r.label}: ${r.verdict}`)}. ${escapeHtml(r.why)}${r.detail && r.key === "walk" ? ` ${escapeHtml(r.detail)}` : ""}`);
+  for (const r of card.rows) {
+    // One short line for the verdict, then the why on the next line, so Telegram does not wrap mid-word in Hindi/Telugu.
+    lines.push(`${ICON[r.key]} ${b(`${r.label}: ${r.verdict}`)}`);
+    lines.push(escapeHtml(r.why));
+    if (r.detail && r.key === "walk") lines.push(escapeHtml(r.detail));
+    lines.push("");
+  }
   if (card.day.length) {
     lines.push("", b(t(card.lang, "day.title")));
     for (const dline of card.day.slice(0, 6)) lines.push(`• ${b(dline.label)}: ${escapeHtml(dline.verdict)}`);

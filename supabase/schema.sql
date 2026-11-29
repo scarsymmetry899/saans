@@ -14,8 +14,16 @@ create table if not exists public.telegram_links (
   status      text not null default 'pending' check (status in ('pending', 'linked', 'revoked')),
   expires_at  timestamptz not null,
   created_at  timestamptz not null default now(),
-  linked_at   timestamptz
+  linked_at   timestamptz,
+  -- Optional area + routine so the bot can work without the website. No names or health data.
+  area_label  text,
+  lat         double precision,
+  lon         double precision,
+  city        text,
+  city_id     text,
+  routine     jsonb
 );
+
 create index if not exists telegram_links_chat_idx on public.telegram_links (chat_id) where status = 'linked';
 
 create table if not exists public.deliveries (

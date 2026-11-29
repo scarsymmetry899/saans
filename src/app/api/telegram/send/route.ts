@@ -2,6 +2,7 @@ import { limiters, tooMany } from "@/lib/rate-limit";
 import { readJson, sameOrigin } from "@/lib/server/http";
 import { cardBundle } from "@/lib/server/pipeline";
 import { sendCard } from "@/lib/server/telegram";
+import { CITIES } from "@/data/cities";
 import { getStore } from "@/lib/store";
 import { telegramApi, telegramConfig, telegramEnabled } from "@/lib/telegram/bot";
 import { badRequest, SendBody } from "@/lib/validation";
@@ -24,6 +25,19 @@ export async function POST(req: Request) {
   const link = await store.getLink(parsed.data.code);
   if (!link) return Response.json({ error: "not_found" }, { status: 404 });
   if (link.status !== "linked") return Response.json({ error: "not_linked", status: link.status }, { status: 409 });
+
+  const cityName = parsed.data.city;
+  const cityMatch = cityName
+    ? CITIES.find((c) => c.cpcb === cityName || c.name === cityName || c.id === cityName.toLowerCase())
+    : undefined;
+  await store.patchLink(link.id, {
+    lat: parsed.data.lat,
+    lon: parsed.data.lon,
+    city: cityName ?? cityMatch?.cpcb ?? null,
+    cityId: cityMatch?.id ?? null,
+    areaLabel: cityMatch?.name ?? cityName ?? null,
+    ...(parsed.data.profile.routine ? { routine: parsed.data.profile.routine } : {}),
+  });
   const now = new Date();
   const bundle = await cardBundle(parsed.data, now);
   if (bundle.decision.band === "unknown") return Response.json({ error: "no_data" }, { status: 503 });

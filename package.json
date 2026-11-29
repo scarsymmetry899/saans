@@ -16,7 +16,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "telegram:set-webhook": "node scripts/set-webhook.mjs"
+    "telegram:set-webhook": "node scripts/set-webhook.mjs",
+    "telegram:set-profile": "node scripts/set-profile.mjs"
   },
   "dependencies": {
     "next": "16.4.6",

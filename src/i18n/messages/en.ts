@@ -355,7 +355,7 @@ const en = {
   "tg.thanksNoName": "Thank you!",
   "tg.reminder": "A gentle reminder: please read today’s air card. 🙏",
   "tg.welcome": "Hello! I am Saans. I will send one simple air card a day. Send /stop to stop.",
-  "tg.help": "Open the link from the Saans website to connect. Send /stop to stop.",
+  "tg.help": "I am Saans. I send one simple air card for your city, and I can answer questions about the air, your day and indoor tips.\n\n/start — today’s card\n/language — हिंदी, తెలుగు or English\n/checkin — how today went\n/stop — stop messages\n\nOr type a question, such as “is a walk all right this evening?”",
   "tg.stopped": "Stopped. You will not get more cards.",
   "tg.open": "Open the full card",
   "setup.needArea": "Pick an area to continue.",
@@ -455,7 +455,25 @@ const en = {
   "checkin.progress": "Question {n} of {total}",
   "tg.checkIn": "Check in",
   "tg.checkinHelp": "Tap Check in on today’s card I sent you.",
-  "tg.checkinThanks": "Thank you. That helps us show today’s impact."
+  "tg.checkinThanks": "Thank you. That helps us show today’s impact.",
+  "tg.setup.intro": "Welcome. I am Saans. I’ll help with the air where you live. First, pick a language.",
+  "tg.setup.pickCity": "Which city should I use?",
+  "tg.setup.saved": "Saved. I’ll use {city}.",
+  "tg.needCity": "Pick a city so I can check the air.",
+  "tg.lang.pick": "Pick a language.",
+  "tg.lang.set": "Language set to {name}.",
+  "tg.menu.air": "Today's air",
+  "tg.menu.day": "Your day",
+  "tg.menu.checkin": "Check in",
+  "tg.menu.language": "Language",
+  "tg.menu.help": "Help",
+  "tg.menu.stop": "Stop",
+  "tg.ask.rate": "Please wait a little. You can ask me again in {mins} minutes.",
+  "tg.ask.fallback": "I couldn’t write a new answer just then. Here’s today’s air from the same numbers I use in the app.",
+  "tg.ask.offTopic": "I can only help with the air, your day and indoor tips.",
+  "tg.ask.noArea": "Pick a city first, then ask me anything about the air.",
+  "tg.ask.disclaimer": "This is general information, not medical advice.",
+  "tg.noData": "I don’t have a reading for that city just now."
 } as const;
 
 export type MessageKey = keyof typeof en;

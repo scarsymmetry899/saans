@@ -52,6 +52,17 @@ describe("output formats", () => {
     const tags = new Set([...html.matchAll(/<\/?([a-z]+)/g)].map((m) => m[1]));
     expect([...tags].every((x) => x === "b" || x === "i" || x === "a")).toBe(true);
   });
+  it("puts each why on its own line so Hindi does not wrap mid-word", () => {
+    const card = buildCard(poor, "hi");
+    const html = telegramHtml(card);
+    for (const r of card.rows) {
+      expect(html).toContain(`: ${r.verdict}</b>`);
+      expect(html).not.toContain(`${r.verdict}</b>. ${r.why}`);
+      const after = html.split(`: ${r.verdict}</b>`)[1] ?? "";
+      expect(after.startsWith("\n")).toBe(true);
+      expect(after).toContain(r.why);
+    }
+  });
   it("plain text and voice script include every verdict", () => {
     const c = buildCard(poor, "en");
     for (const r of c.rows) {

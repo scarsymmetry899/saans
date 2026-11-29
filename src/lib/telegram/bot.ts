@@ -52,13 +52,29 @@ export function telegramApi(token: string): TelegramApi {
   };
 }
 
-export async function sendHtml(api: TelegramApi, chatId: number, html: string, buttons?: InlineButton[][]) {
+export type ReplyKeyboard = string[][] | "remove";
+export type SendMarkup = InlineButton[][] | { inline?: InlineButton[][]; keyboard?: ReplyKeyboard };
+
+function replyMarkup(markup?: SendMarkup): Record<string, unknown> | undefined {
+  if (!markup) return undefined;
+  if (Array.isArray(markup)) return { inline_keyboard: markup };
+  // Telegram accepts only one keyboard type per message. Prefer inline buttons; send the reply keyboard on a later message.
+  if (markup.inline?.length) return { inline_keyboard: markup.inline };
+  if (markup.keyboard === "remove") return { remove_keyboard: true };
+  if (Array.isArray(markup.keyboard)) {
+    return { keyboard: markup.keyboard.map((row) => row.map((text) => ({ text }))), resize_keyboard: true, is_persistent: true };
+  }
+  return undefined;
+}
+
+export async function sendHtml(api: TelegramApi, chatId: number, html: string, markup?: SendMarkup) {
+  const reply_markup = replyMarkup(markup);
   return api<{ message_id: number }>("sendMessage", {
     chat_id: chatId,
     text: html,
     parse_mode: "HTML",
     link_preview_options: { is_disabled: true },
-    ...(buttons ? { reply_markup: { inline_keyboard: buttons } } : {}),
+    ...(reply_markup ? { reply_markup } : {}),
   });
 }
 

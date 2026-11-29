@@ -278,15 +278,21 @@ describe("POST /api/telegram/webhook", () => {
     const out = await (await hook({ update_id: 3, message: { message_id: 2, text: `/start ${code}`, chat: { id: 6, type: "private" } } })).json();
     expect(out.outcome).toBe("link_invalid");
   });
-  it("plain /start gets help", async () => {
+  it("plain /start on an unlinked chat starts in-Telegram setup", async () => {
     const out = await (await hook({ update_id: 4, message: { message_id: 1, text: "/start", chat: { id: 5, type: "private" } } })).json();
-    expect(out.outcome).toBe("help");
+    expect(out.outcome).toBe("setup");
+    const msg = tgCalls.find((c) => c.method === "sendMessage");
+    expect(String(msg?.payload.text)).toMatch(/language|भाषा|భాష/i);
+    const kb = (msg?.payload.reply_markup as { inline_keyboard?: { callback_data: string }[][] })?.inline_keyboard;
+    expect(kb?.flat().map((b) => b.callback_data)).toEqual(["lang:hi", "lang:te", "lang:en"]);
   });
   it("/help replies, and uses the chat's language once linked", async () => {
     const unlinked = await (await hook({ update_id: 14, message: { message_id: 1, text: "/help", chat: { id: 77, type: "private" } } })).json();
     expect(unlinked.outcome).toBe("help");
     const helpEn = tgCalls.find((c) => c.method === "sendMessage" && c.payload.chat_id === 77);
-    expect(String(helpEn?.payload.text)).toMatch(/Saans website/i);
+    expect(String(helpEn?.payload.text)).toMatch(/I am Saans/i);
+    expect(String(helpEn?.payload.text)).not.toMatch(/Saans website/i);
+    expect(String(helpEn?.payload.text)).toMatch(/\/language/);
     await linkedCode("hi", 78);
     tgCalls.length = 0;
     const out = await (await hook({ update_id: 15, message: { message_id: 2, text: "/help", chat: { id: 78, type: "private" } } })).json();
